@@ -111,6 +111,15 @@
         "description": "作者：阿夕"
     },
     {
+        "path": "原創角色/楊廣/扭扭英仔.png",
+        "type": "image",
+        "tags": [
+            "楊廣",
+            "圖片"
+        ],
+        "description": "關於 扭扭英仔.png 的簡要說明。"
+    },
+    {
         "path": "原創角色/楊廣/楊廣設定.md",
         "type": "document",
         "tags": [
