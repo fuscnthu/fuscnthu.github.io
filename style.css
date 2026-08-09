@@ -416,6 +416,17 @@ body.viewer-active .content-display-area {
     border: none;
 }
 
+/* 互動網頁（小遊戲）嵌入用 */
+.viewer-content iframe.webpage-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 78vh;
+    border: none;
+    border-radius: 8px;
+    background-color: #171310;
+}
+
 .viewer-content {
     text-align: center;
     margin-top: 15px;

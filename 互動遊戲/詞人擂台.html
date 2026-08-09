@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>詞人排名</title>
+<link rel="stylesheet" href="assets/擂台/showdown.css">
+<link rel="stylesheet" href="assets/擂台/theme-ink.css">
+<script>
+window.SHOWDOWN_CONFIG = {
+  dataUrl: 'assets/詞人擂台/poets.json',
+  dataFile: 'poets.json',
+  storagePrefix: 'ci-poet-showdown',
+  noun: '詞人',
+  nounFull: '詞人',
+  stampText: '圈點',
+  fallbackLines: ['這第一，我便收下了。'],
+  eraOrder: ['唐五代','北宋','南宋','金元','明清','近現代']
+};
+</script>
+</head>
+<body>
+<div class="confetti-layer" id="confettiLayer"></div>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">CHINESE CI POET SHOWDOWN</p>
+    <h1>詞 人 排 名</h1>
+    <p class="sub">兩位詞人同台，你更喜歡誰的詞？點選一位圈點下去</p>
+  </header>
+
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="round">第 <b id="roundNum">1</b> 回合　·　已評 <span id="totalVotes">0</span> / <span id="targetVotes">—</span> 次</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="ghost-btn" id="rosterBtn">選人</button>
+        <button class="ghost-btn" id="finaleBtn">結算</button>
+        <button class="ghost-btn" id="toggleBoard">查看排行榜</button>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <p class="scale-note" id="scaleNote"></p>
+  </div>
+
+  <div class="roster" id="roster">
+    <p class="finale-title">詞 客 名 冊</p>
+    <p class="roster-sub">你跟誰熟？先挑出你認得的詞人，只有入選的人會算入排名。<br>點時代標題可以展開，勾整代或勾個別的人都行。</p>
+
+    <div class="roster-bar">
+      <span class="roster-count" id="rosterCount"></span>
+      <div class="roster-bar-actions">
+        <button class="ghost-btn" id="pickAll">全選</button>
+        <button class="ghost-btn" id="pickNone">全不選</button>
+        <button class="ghost-btn" id="expandAll">展開全部</button>
+      </div>
+    </div>
+
+    <div class="era-list" id="eraList"></div>
+
+    <div class="roster-actions">
+      <button class="solid-btn" id="startBtn">開始對決</button>
+    </div>
+    <p class="hint" id="rosterHint"></p>
+  </div>
+
+  <div id="duelView">
+    <div class="arena" id="arena">
+      <div class="card entering" id="cardA" tabindex="0">
+        <div class="stamp" id="stampA">圈點</div>
+        <div class="card-portrait" id="portraitA"></div>
+        <div class="dynasty-tag" id="dynastyA"></div>
+        <div class="monarch-name" id="nameA"></div>
+        <div class="years" id="yearsA"></div>
+        <div class="desc" id="descA"></div>
+        <button class="enthrone" data-side="A">圈 點</button>
+      </div>
+
+      <div class="vs-seal">對決</div>
+
+      <div class="card entering" id="cardB" tabindex="0">
+        <div class="stamp" id="stampB">圈點</div>
+        <div class="card-portrait" id="portraitB"></div>
+        <div class="dynasty-tag" id="dynastyB"></div>
+        <div class="monarch-name" id="nameB"></div>
+        <div class="years" id="yearsB"></div>
+        <div class="desc" id="descB"></div>
+        <button class="enthrone" data-side="B">圈 點</button>
+      </div>
+    </div>
+
+    <div class="sentiment">
+      <button class="sent-btn like" id="bothLike">兩位都喜歡</button>
+      <button class="sent-btn dislike" id="bothDislike">兩位都不喜歡</button>
+    </div>
+
+    <p class="hint">點卡片或「圈點」按鈕投票；選擇會即時更新排行榜評分</p>
+  </div>
+
+  <div class="finale" id="finale">
+    <p class="finale-title">詞 壇 加 冕</p>
+    <p class="finale-sub" id="finaleSub"></p>
+
+    <div class="finale-stage">
+      <div class="finale-portrait" id="finalePortrait">
+        <div class="finale-plate">
+          <span class="rank-label">第 一 名</span>
+          <div class="p-name" id="finaleName"></div>
+          <div class="p-sub" id="finaleMeta"></div>
+        </div>
+      </div>
+
+      <div class="dialog-wrap">
+        <div class="dialog-box" id="dialogBox" tabindex="0">
+          <div class="dialog-name" id="dialogName"></div>
+          <p class="dialog-text" id="dialogText"></p>
+          <span class="dialog-next" id="dialogNext">▼</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="runner-up" id="runnerUp"></div>
+
+    <div class="finale-actions">
+      <button class="solid-btn" id="finaleBoardBtn">查看完整排行榜</button>
+      <button class="ghost-btn" id="finaleBackBtn">繼續對決</button>
+    </div>
+  </div>
+
+  <div class="board" id="board">
+    <div class="board-head">
+      <h2>歷代詞人排行榜</h2>
+      <span class="board-count" id="boardCount"></span>
+    </div>
+    <div id="rows"></div>
+    <div class="board-actions">
+      <button class="ghost-btn" id="boardFinaleBtn">回結算畫面</button>
+      <button class="ghost-btn" id="editBtn">編輯詞人資料庫</button>
+      <button class="ghost-btn" id="resetBtn">重置所有評分</button>
+    </div>
+  </div>
+
+  <div class="edit" id="editView">
+    <div class="edit-head">
+      <h2>詞人資料庫</h2>
+      <button class="ghost-btn" id="backFromEdit">返回排行榜</button>
+    </div>
+    <p class="edit-sub">
+      在這裡新增、修改或刪除詞人資料。「時代」決定選角畫面的分組（同名的會排在一起）；
+      「圖片」填相對於本頁的路徑（例：<code>../原創角色/…/圖.png</code>），留空會用名字的印章代替；
+      「台詞」用 <code>|</code> 分隔多句，是奪冠時在對話框說的話。按「儲存變更」後才會套用。
+      修改只存在你這台裝置的瀏覽器裡，要全站生效請改
+      <code>互動遊戲/assets/詞人擂台/poets.json</code>。
+    </p>
+    <div id="editRows"></div>
+    <div class="edit-actions">
+      <div class="edit-actions-left">
+        <button class="ghost-btn" id="addRowBtn">＋ 新增詞人</button>
+      </div>
+      <div class="edit-actions-right">
+        <button class="ghost-btn" id="exportBtn">匯出 JSON</button>
+        <button class="ghost-btn" id="restoreDefaultBtn">還原預設資料</button>
+        <button class="solid-btn" id="saveDataBtn">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    評分採用 Elo 對戰演算法，僅供娛樂，不代表文學評價<br>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <div class="overlay-seal">滿</div>
+    <h3>排名已趨穩定</h3>
+    <p id="overlayText"></p>
+    <div class="overlay-actions">
+      <button class="solid-btn" id="overlayShowFinale">查看結算</button>
+      <button class="ghost-btn" id="overlayContinue">繼續評分</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/擂台/showdown.js"></script>
+</body>
+</html>

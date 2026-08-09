@@ -1,0 +1,626 @@
+{
+  "version": 1,
+  "note": "詞人擂台的人物資料。era 決定選角畫面的時代分組（順序見 詞人擂台.html 的 SHOWDOWN_CONFIG.eraOrder）；img 為相對於「互動遊戲/」資料夾的路徑，可留空；lines 是奪冠後在對話框說的話。desc 與 lines 先留白待補。",
+  "poets": [
+    {
+      "id": "zhangzhihe",
+      "name": "張志和",
+      "era": "唐五代",
+      "dynasty": "唐",
+      "years": "732–774",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wentingyun",
+      "name": "溫庭筠",
+      "era": "唐五代",
+      "dynasty": "晚唐",
+      "years": "約812–約866",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "weizhuang",
+      "name": "韋莊",
+      "era": "唐五代",
+      "dynasty": "晚唐・前蜀",
+      "years": "約836–910",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "huangfusong",
+      "name": "皇甫松",
+      "era": "唐五代",
+      "dynasty": "晚唐",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "xuezhaoyun",
+      "name": "薛昭蘊",
+      "era": "唐五代",
+      "dynasty": "前蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "niujiao",
+      "name": "牛嶠",
+      "era": "唐五代",
+      "dynasty": "唐末・前蜀",
+      "years": "約848–約912",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhangmi",
+      "name": "張泌",
+      "era": "唐五代",
+      "dynasty": "五代",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "maowenxi",
+      "name": "毛文錫",
+      "era": "唐五代",
+      "dynasty": "前蜀・後蜀",
+      "years": "約891–？",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "niuxiji",
+      "name": "牛希濟",
+      "era": "唐五代",
+      "dynasty": "前蜀",
+      "years": "872–？",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ouyangjiong",
+      "name": "歐陽炯",
+      "era": "唐五代",
+      "dynasty": "前蜀・後蜀・宋",
+      "years": "896–971",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "hening",
+      "name": "和凝",
+      "era": "唐五代",
+      "dynasty": "後晉",
+      "years": "898–955",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "gujiong",
+      "name": "顧敻",
+      "era": "唐五代",
+      "dynasty": "前蜀・後蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "sunguangxian",
+      "name": "孫光憲",
+      "era": "唐五代",
+      "dynasty": "荊南",
+      "years": "約901–968",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "weichengban",
+      "name": "魏承班",
+      "era": "唐五代",
+      "dynasty": "前蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "luqianyi",
+      "name": "鹿虔扆",
+      "era": "唐五代",
+      "dynasty": "後蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yanxuan",
+      "name": "閻選",
+      "era": "唐五代",
+      "dynasty": "後蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yine",
+      "name": "尹鶚",
+      "era": "唐五代",
+      "dynasty": "前蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "maoxizhen",
+      "name": "毛熙震",
+      "era": "唐五代",
+      "dynasty": "後蜀",
+      "years": "生卒年不詳",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "lixun",
+      "name": "李珣",
+      "era": "唐五代",
+      "dynasty": "前蜀",
+      "years": "約855–約930",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "fengyansi",
+      "name": "馮延巳",
+      "era": "唐五代",
+      "dynasty": "南唐",
+      "years": "903–960",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "lijing",
+      "name": "李璟",
+      "era": "唐五代",
+      "dynasty": "南唐",
+      "years": "916–961",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liyu",
+      "name": "李煜",
+      "era": "唐五代",
+      "dynasty": "南唐",
+      "years": "937–978",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "fanzhongyan",
+      "name": "范仲淹",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "989–1052",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhangxian",
+      "name": "張先",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "990–1078",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yanshu",
+      "name": "晏殊",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "991–1055",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liuyong",
+      "name": "柳永",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "約984–約1053",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ouyangxiu",
+      "name": "歐陽修",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1007–1072",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wanganshi",
+      "name": "王安石",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1021–1086",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "sushi",
+      "name": "蘇軾",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1037–1101",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yanjidao",
+      "name": "晏幾道",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "約1038–約1110",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "huangtingjian",
+      "name": "黃庭堅",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1045–1105",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qinguan",
+      "name": "秦觀",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1049–1100",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "hezhu",
+      "name": "賀鑄",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1052–1125",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhoubangyan",
+      "name": "周邦彥",
+      "era": "北宋",
+      "dynasty": "北宋",
+      "years": "1056–1121",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhudunru",
+      "name": "朱敦儒",
+      "era": "北宋",
+      "dynasty": "兩宋之交",
+      "years": "1081–1159",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liqingzhao",
+      "name": "李清照",
+      "era": "北宋",
+      "dynasty": "兩宋之交",
+      "years": "1084–約1155",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhangyuangan",
+      "name": "張元幹",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1091–1161",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuefei",
+      "name": "岳飛",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1103–1142",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "luyou",
+      "name": "陸游",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1125–1210",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhangxiaoxiang",
+      "name": "張孝祥",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1132–1170",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "xinqiji",
+      "name": "辛棄疾",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1140–1207",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "chenliang",
+      "name": "陳亮",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1143–1194",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liuguo",
+      "name": "劉過",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1154–1206",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "jiangkui",
+      "name": "姜夔",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "約1155–1221",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "shidazu",
+      "name": "史達祖",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "約1163–約1220",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liukezhuang",
+      "name": "劉克莊",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1187–1269",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wuwenying",
+      "name": "吳文英",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "約1200–約1260",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wangyisun",
+      "name": "王沂孫",
+      "era": "南宋",
+      "dynasty": "宋末元初",
+      "years": "約1230–約1291",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhoumi",
+      "name": "周密",
+      "era": "南宋",
+      "dynasty": "宋末元初",
+      "years": "1232–1298",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wentianxiang",
+      "name": "文天祥",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1236–1283",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "jiangjie",
+      "name": "蔣捷",
+      "era": "南宋",
+      "dynasty": "宋末元初",
+      "years": "約1245–1305後",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhangyan",
+      "name": "張炎",
+      "era": "南宋",
+      "dynasty": "宋末元初",
+      "years": "1248–1320",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuanhaowen",
+      "name": "元好問",
+      "era": "金元",
+      "dynasty": "金",
+      "years": "1190–1257",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "sadula",
+      "name": "薩都剌",
+      "era": "金元",
+      "dynasty": "元",
+      "years": "約1272–1355",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "chenzilong",
+      "name": "陳子龍",
+      "era": "明清",
+      "dynasty": "明",
+      "years": "1608–1647",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "chenweisong",
+      "name": "陳維崧",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1625–1682",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhuyizun",
+      "name": "朱彝尊",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1629–1709",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "guzhenguan",
+      "name": "顧貞觀",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1637–1714",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "nalanxingde",
+      "name": "納蘭性德",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1655–1685",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "gongzizhen",
+      "name": "龔自珍",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1792–1841",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wangguowei",
+      "name": "王國維",
+      "era": "明清",
+      "dynasty": "清末民初",
+      "years": "1877–1927",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "huangkan",
+      "name": "黃侃",
+      "era": "近現代",
+      "dynasty": "近代",
+      "years": "1886–1935",
+      "desc": "",
+      "img": "",
+      "lines": []
+    }
+  ]
+}

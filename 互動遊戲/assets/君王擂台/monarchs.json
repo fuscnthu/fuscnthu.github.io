@@ -1,0 +1,1347 @@
+{
+  "version": 3,
+  "note": "君王擂台的人物資料。era 決定選角畫面的時代分組（順序見 showdown.js 的 ERA_ORDER）；img 為相對於「互動遊戲/」資料夾的路徑，可留空；lines 是奪冠後在對話框說的話。秦、兩漢、西晉、隋、唐、兩宋、元、明、清的君王已補齊，desc 與 lines 留白待補。",
+  "monarchs": [
+    {
+      "id": "shangtang",
+      "name": "商湯 大乙",
+      "era": "商",
+      "dynasty": "商朝",
+      "years": "約前17世紀—前16世紀",
+      "desc": "商朝開國君主",
+      "img": "",
+      "lines": [
+        "余非焦阿巴！！！"
+      ]
+    },
+    {
+      "id": "zhouwang",
+      "name": "商紂王 帝辛",
+      "era": "商",
+      "dynasty": "商朝",
+      "years": "約前1075–前1046",
+      "desc": "商朝末代君王",
+      "img": "",
+      "lines": [
+        "余非焦阿巴！！！"
+      ]
+    },
+    {
+      "id": "zhouwenwang",
+      "name": "周文王 姬昌",
+      "era": "周",
+      "dynasty": "周朝",
+      "years": "約前1112年—前1050年",
+      "desc": "周朝開國君主",
+      "img": "",
+      "lines": [
+        "易經算得出今日。"
+      ]
+    },
+    {
+      "id": "qinshihuang",
+      "name": "秦始皇 嬴政",
+      "era": "秦",
+      "dynasty": "秦朝",
+      "years": "前221–前210",
+      "desc": "統一六國，車同軌、書同文",
+      "img": "",
+      "lines": [
+        "朕是始皇帝：）",
+        "本就該第一。"
+      ]
+    },
+    {
+      "id": "qin-ershi",
+      "name": "秦二世 胡亥",
+      "era": "秦",
+      "dynasty": "秦朝",
+      "years": "前210–前207",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qin-ziying",
+      "name": "秦王 子嬰",
+      "era": "秦",
+      "dynasty": "秦朝",
+      "years": "前207",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liubang",
+      "name": "漢高祖 劉邦",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前202–前195",
+      "desc": "布衣提劍，斬白蛇起義建漢",
+      "img": "",
+      "lines": [
+        "乃公居然也拿了第一？",
+        "大風起兮雲飛揚，威加海內兮歸故鄉。"
+      ]
+    },
+    {
+      "id": "han-huidi",
+      "name": "漢惠帝 劉盈",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前195–前188",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-lvhou",
+      "name": "呂后 呂雉",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前188–前180 臨朝稱制",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-qianshaodi",
+      "name": "漢前少帝 劉恭",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前188–前184",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-houshaodi",
+      "name": "漢後少帝 劉弘",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前184–前180",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-wendi",
+      "name": "漢文帝 劉恆",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前180–前157",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-jingdi",
+      "name": "漢景帝 劉啟",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前157–前141",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liuche",
+      "name": "漢武帝 劉徹",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前141–前87",
+      "desc": "罷黜百家，通西域，拓疆域",
+      "img": "",
+      "lines": [
+        "犯我強漢者，雖遠必誅。"
+      ]
+    },
+    {
+      "id": "han-zhaodi",
+      "name": "漢昭帝 劉弗陵",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前87–前74",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-liuhe",
+      "name": "昌邑王 劉賀",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前74",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-xuandi",
+      "name": "漢宣帝 劉詢",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前74–前48",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-yuandi",
+      "name": "漢元帝 劉奭",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前48–前33",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-chengdi",
+      "name": "漢成帝 劉驁",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前33–前7",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-aidi",
+      "name": "漢哀帝 劉欣",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前7–前1",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-pingdi",
+      "name": "漢平帝 劉衎",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "前1–5",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "han-ruziying",
+      "name": "孺子嬰 劉嬰",
+      "era": "漢",
+      "dynasty": "漢朝",
+      "years": "6–8",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wangmang",
+      "name": "王莽",
+      "era": "漢",
+      "dynasty": "新朝",
+      "years": "9–23",
+      "desc": "篡漢建新，託古改制",
+      "img": "",
+      "lines": [
+        "你們是不是說我穿越來著XD"
+      ]
+    },
+    {
+      "id": "liuxiu",
+      "name": "光武帝 劉秀",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "25–57",
+      "desc": "中興漢室",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-mingdi",
+      "name": "漢明帝 劉莊",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "57–75",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-zhangdi",
+      "name": "漢章帝 劉炟",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "75–88",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-hedi",
+      "name": "漢和帝 劉肇",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "88–106",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-shangdi",
+      "name": "漢殤帝 劉隆",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "106",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-andi",
+      "name": "漢安帝 劉祜",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "106–125",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-shaodi",
+      "name": "漢少帝 劉懿",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "125",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-shundi",
+      "name": "漢順帝 劉保",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "125–144",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-chongdi",
+      "name": "漢沖帝 劉炳",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "144–145",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-zhidi",
+      "name": "漢質帝 劉纘",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "145–146",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-huandi",
+      "name": "漢桓帝 劉志",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "146–168",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-lingdi",
+      "name": "漢靈帝 劉宏",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "168–189",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-shaodi-bian",
+      "name": "漢少帝 劉辯",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "189",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "donghan-xiandi",
+      "name": "漢獻帝 劉協",
+      "era": "漢",
+      "dynasty": "東漢",
+      "years": "189–220",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "caopi",
+      "name": "魏文帝 曹丕",
+      "era": "魏晉南北朝",
+      "dynasty": "曹魏",
+      "years": "220–226",
+      "desc": "",
+      "img": "",
+      "lines": [
+        "文章者，經國之大業，不朽之盛事。"
+      ]
+    },
+    {
+      "id": "jin-wudi",
+      "name": "晉武帝 司馬炎",
+      "era": "魏晉南北朝",
+      "dynasty": "西晉",
+      "years": "266–290",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "jin-huidi",
+      "name": "晉惠帝 司馬衷",
+      "era": "魏晉南北朝",
+      "dynasty": "西晉",
+      "years": "290–307",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "jin-huaidi",
+      "name": "晉懷帝 司馬熾",
+      "era": "魏晉南北朝",
+      "dynasty": "西晉",
+      "years": "307–313",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "jin-mindi",
+      "name": "晉愍帝 司馬鄴",
+      "era": "魏晉南北朝",
+      "dynasty": "西晉",
+      "years": "313–316",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yangjian",
+      "name": "隋文帝 楊堅",
+      "era": "隋",
+      "dynasty": "隋朝",
+      "years": "581–604",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yangguang",
+      "name": "隋煬帝 楊廣",
+      "era": "隋",
+      "dynasty": "隋朝",
+      "years": "604–618",
+      "desc": "好頭頸，誰當砟之！",
+      "img": "../原創角色/楊廣/扭扭英仔.png",
+      "lines": [
+        "貴賤苦樂，更迭為之，亦復何傷。",
+        "騙你們的，算你們有眼睛。"
+      ]
+    },
+    {
+      "id": "sui-gongdi",
+      "name": "隋恭帝 楊侑",
+      "era": "隋",
+      "dynasty": "隋朝",
+      "years": "617–618",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "sui-huangtaizhu",
+      "name": "皇泰主 楊侗",
+      "era": "隋",
+      "dynasty": "隋朝",
+      "years": "618–619",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-gaozu",
+      "name": "唐高祖 李淵",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "618–626",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "lishimin",
+      "name": "唐太宗 李世民",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "626–649",
+      "desc": "玄武門之變後，開創貞觀之治",
+      "img": "",
+      "lines": [
+        "以銅為鏡，可以正衣冠；以人為鏡，可以明得失。",
+        "貞觀之治懂得吧，都懂得吧？",
+        "天下英雄，入吾彀中矣。"
+      ]
+    },
+    {
+      "id": "tang-gaozong",
+      "name": "唐高宗 李治",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "649–683",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-zhongzong",
+      "name": "唐中宗 李顯",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "684、705–710",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-ruizong",
+      "name": "唐睿宗 李旦",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "684–690、710–712",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wuzetian",
+      "name": "武則天",
+      "era": "唐",
+      "dynasty": "唐朝（周）",
+      "years": "690–705",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-shangdi",
+      "name": "唐殤帝 李重茂",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "710",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "lilongji",
+      "name": "唐玄宗 李隆基",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "712–756",
+      "desc": "開元盛世之後，親歷安史之亂",
+      "img": "",
+      "lines": [
+        "哈哈哈哈，朕是開元盛世的唐玄宗！",
+        "我們別提甚麼安史之亂。"
+      ]
+    },
+    {
+      "id": "tang-suzong",
+      "name": "唐肅宗 李亨",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "756–762",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-daizong",
+      "name": "唐代宗 李豫",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "762–779",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-dezong",
+      "name": "唐德宗 李适",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "779–805",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-shunzong",
+      "name": "唐順宗 李誦",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "805",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-xianzong",
+      "name": "唐憲宗 李純",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "805–820",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-muzong",
+      "name": "唐穆宗 李恆",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "820–824",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-jingzong",
+      "name": "唐敬宗 李湛",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "824–826",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-wenzong",
+      "name": "唐文宗 李昂",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "826–840",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-wuzong",
+      "name": "唐武宗 李炎",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "840–846",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-xuanzong-chen",
+      "name": "唐宣宗 李忱",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "846–859",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-yizong",
+      "name": "唐懿宗 李漼",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "859–873",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-xizong",
+      "name": "唐僖宗 李儇",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "873–888",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-zhaozong",
+      "name": "唐昭宗 李曄",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "888–904",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tang-aidi",
+      "name": "唐哀帝 李柷",
+      "era": "唐",
+      "dynasty": "唐朝",
+      "years": "904–907",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "liyu",
+      "name": "南唐後主 李煜",
+      "era": "五代十國",
+      "dynasty": "南唐",
+      "years": "961–975",
+      "desc": "詞中帝王",
+      "img": "",
+      "lines": [
+        "說我整天哭哭啼啼的當不了皇帝的，ㄏㄚˋ！",
+        "儂當得了君王的。"
+      ]
+    },
+    {
+      "id": "zhaokuangyin",
+      "name": "宋太祖 趙匡胤",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "960–976",
+      "desc": "陳橋兵變黃袍加身，杯酒釋兵權",
+      "img": "",
+      "lines": [
+        "臥榻之側，豈容他人鼾睡。"
+      ]
+    },
+    {
+      "id": "song-taizong",
+      "name": "宋太宗 趙光義",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "976–997",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-zhenzong",
+      "name": "宋真宗 趙恆",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "997–1022",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-renzong",
+      "name": "宋仁宗 趙禎",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1022–1063",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-yingzong",
+      "name": "宋英宗 趙曙",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1063–1067",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-shenzong",
+      "name": "宋神宗 趙頊",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1067–1085",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-zhezong",
+      "name": "宋哲宗 趙煦",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1085–1100",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhaoji",
+      "name": "宋徽宗 趙佶",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1100–1126",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-qinzong",
+      "name": "宋欽宗 趙桓",
+      "era": "宋",
+      "dynasty": "宋朝",
+      "years": "1126–1127",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-gaozong",
+      "name": "宋高宗 趙構",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1127–1162",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-xiaozong",
+      "name": "宋孝宗 趙昚",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1162–1189",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-guangzong",
+      "name": "宋光宗 趙惇",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1189–1194",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-ningzong",
+      "name": "宋寧宗 趙擴",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1194–1224",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-lizong",
+      "name": "宋理宗 趙昀",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1224–1264",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-duzong",
+      "name": "宋度宗 趙禥",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1264–1274",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-gongdi",
+      "name": "宋恭帝 趙㬎",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1274–1276",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-duanzong",
+      "name": "宋端宗 趙昰",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1276–1278",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "song-modi",
+      "name": "宋末帝 趙昺",
+      "era": "宋",
+      "dynasty": "南宋",
+      "years": "1278–1279",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "genghis",
+      "name": "成吉思汗 鐵木真",
+      "era": "元",
+      "dynasty": "蒙古帝國",
+      "years": "1206–1227",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-wokuotai",
+      "name": "窩闊台汗",
+      "era": "元",
+      "dynasty": "蒙古帝國",
+      "years": "1229–1241",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-guiyou",
+      "name": "貴由汗",
+      "era": "元",
+      "dynasty": "蒙古帝國",
+      "years": "1246–1248",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-mengge",
+      "name": "蒙哥汗",
+      "era": "元",
+      "dynasty": "蒙古帝國",
+      "years": "1251–1259",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "kublai",
+      "name": "元世祖 忽必烈",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1260–1294",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-chengzong",
+      "name": "元成宗 鐵穆耳",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1294–1307",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-wuzong",
+      "name": "元武宗 海山",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1307–1311",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-renzong",
+      "name": "元仁宗 愛育黎拔力八達",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1311–1320",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-yingzong",
+      "name": "元英宗 碩德八剌",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1320–1323",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-taidingdi",
+      "name": "泰定帝 也孫鐵木兒",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1323–1328",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-tianshundi",
+      "name": "天順帝 阿速吉八",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1328",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-wenzong",
+      "name": "元文宗 圖帖睦爾",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1328–1329、1329–1332",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-mingzong",
+      "name": "元明宗 和世㻋",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1329",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-ningzong",
+      "name": "元寧宗 懿璘質班",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1332",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yuan-huizong",
+      "name": "元惠宗 妥懽帖睦爾",
+      "era": "元",
+      "dynasty": "元朝",
+      "years": "1333–1368",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhuyuanzhang",
+      "name": "明太祖 朱元璋",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1368–1398",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-jianwen",
+      "name": "建文帝 朱允炆",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1398–1402",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhudi",
+      "name": "明成祖 朱棣",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1402–1424",
+      "desc": "",
+      "img": "",
+      "lines": [
+        "永樂大典～"
+      ]
+    },
+    {
+      "id": "ming-renzong",
+      "name": "明仁宗 朱高熾",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1424–1425",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-xuanzong",
+      "name": "明宣宗 朱瞻基",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1425–1435",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-yingzong",
+      "name": "明英宗 朱祁鎮",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1435–1449、1457–1464",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-daizong",
+      "name": "明代宗 朱祁鈺",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1449–1457",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-xianzong",
+      "name": "明憲宗 朱見深",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1464–1487",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-xiaozong",
+      "name": "明孝宗 朱祐樘",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1487–1505",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-wuzong",
+      "name": "明武宗 朱厚照",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1505–1521",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-shizong",
+      "name": "明世宗 朱厚熜",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1521–1567",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-muzong",
+      "name": "明穆宗 朱載坖",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1567–1572",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-shenzong",
+      "name": "明神宗 朱翊鈞",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1572–1620",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-guangzong",
+      "name": "明光宗 朱常洛",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1620",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "ming-xizong",
+      "name": "明熹宗 朱由校",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1620–1627",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "chongzhen",
+      "name": "崇禎帝 朱由檢",
+      "era": "明",
+      "dynasty": "明朝",
+      "years": "1627–1644",
+      "desc": "勤政卻難挽亡國，自縊煤山",
+      "img": "",
+      "lines": [
+        "天子守國門，君王死社稷。"
+      ]
+    },
+    {
+      "id": "qing-taizu",
+      "name": "清太祖 努爾哈赤",
+      "era": "清",
+      "dynasty": "後金",
+      "years": "1616–1626",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-taizong",
+      "name": "清太宗 皇太極",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1626–1643",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-shunzhi",
+      "name": "清世祖 順治",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1643–1661",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "kangxi",
+      "name": "清聖祖 康熙",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1661–1722",
+      "desc": "在位時間最長的皇帝，開創康雍乾盛世",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "yongzheng",
+      "name": "清世宗 雍正",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1722–1735",
+      "desc": "",
+      "img": "",
+      "lines": [
+        "朕就是這樣漢子，就是這樣秉性。"
+      ]
+    },
+    {
+      "id": "qianlong",
+      "name": "清高宗 乾隆",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1735–1796",
+      "desc": "",
+      "img": "",
+      "lines": [
+        "十全老人！"
+      ]
+    },
+    {
+      "id": "qing-jiaqing",
+      "name": "清仁宗 嘉慶",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1796–1820",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-daoguang",
+      "name": "清宣宗 道光",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1820–1850",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-xianfeng",
+      "name": "清文宗 咸豐",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1850–1861",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-tongzhi",
+      "name": "清穆宗 同治",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1861–1875",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-guangxu",
+      "name": "清德宗 光緒",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1875–1908",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "qing-xuantong",
+      "name": "宣統帝 溥儀",
+      "era": "清",
+      "dynasty": "清朝",
+      "years": "1908–1912",
+      "desc": "",
+      "img": "",
+      "lines": []
+    }
+  ]
+}

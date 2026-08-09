@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path'); // Node.js 內建的 path 模組
 
-const IGNORE_DIRS = ['.git', 'node_modules', '.github', 'scripts'];
+const IGNORE_DIRS = ['.git', 'node_modules', '.github', 'scripts', '.claude'];
 const IGNORE_FILES = ['.DS_Store', 'metadata.json', 'README.md', 'LICENSE', 'index.html', 'style.css', 'script.js', 'package.json', 'package-lock.json'];
+// 網站/頁面自己的資源檔（樣式、程式、資料），不列入檔案瀏覽清單
+const IGNORE_EXTS = ['.js', '.css', '.json'];
 
 const OUTPUT_FILE = 'metadata.json'; // 輸出檔案名稱
 const TARGET_DIR = '.'; // 要掃描的目標目錄 (這裡表示儲存庫根目錄)
@@ -43,13 +45,16 @@ function collectFiles(currentPath) {
             }
         } else if (stats.isFile()) {
             const fileName = path.basename(fullPath);
-            if (!IGNORE_FILES.includes(fileName)) {
+            const fileExt = path.extname(fileName).toLowerCase();
+            if (!IGNORE_FILES.includes(fileName) && !IGNORE_EXTS.includes(fileExt)) {
                 const relativePath = path.relative(TARGET_DIR, fullPath).replace(/\\/g, '/'); // 確保路徑是 / 分隔
 
                 let type = 'document'; // 預設為 document
-                const ext = path.extname(fileName).toLowerCase();
+                const ext = fileExt;
                 if (['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg'].includes(ext)) {
                     type = 'image';
+                } else if (['.html', '.htm'].includes(ext)) {
+                    type = 'webpage'; // 可以直接在檢視器裡互動的網頁
                 }
 
                 // --- Start: 自動生成標籤邏輯 ---
@@ -67,6 +72,7 @@ function collectFiles(currentPath) {
                 if (fileName.toLowerCase().includes('overview') || fileName.toLowerCase().includes('summary')) generatedTags.push('概述');
                 if (fileName.toLowerCase().includes('image') || type === 'image') generatedTags.push('圖片');
                 if (fileName.toLowerCase().includes('document') || type === 'document') generatedTags.push('文件');
+                if (type === 'webpage') generatedTags.push('互動', '小遊戲');
                 if (fileName.toLowerCase().endsWith('.docx')) generatedTags.push('Word');
 
                 // 去重

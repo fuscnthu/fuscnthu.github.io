@@ -143,6 +143,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         navigateTo(pathFromHash);
     }
 
+    // --- 小工具：依項目類型取得圖示 / 可直接開啟的網址 ---
+    function iconFor(item) {
+        if (item.type === 'image') return '🖼️';
+        if (item.type === 'webpage') return '🎮';
+        const lower = item.name.toLowerCase();
+        if (lower.endsWith('.pdf')) return '📄';
+        if (lower.endsWith('.docx')) return '📝';
+        return '📜';
+    }
+
+    // 網頁類型要用網站自己的相對路徑載入（raw.githubusercontent 會以純文字回傳，無法互動）
+    function viewUrlFor(item) {
+        if (item.type === 'webpage') {
+            return item.path.split('/').map(encodeURIComponent).join('/');
+        }
+        return item.download_url;
+    }
+
     // --- 2. 檔案樹結構建構 (buildFileTree) ---
     function buildFileTree(items) {
         const tree = {};
@@ -204,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else if (item) {
                 const fileDiv = document.createElement('div');
                 fileDiv.className = 'file-item';
-                const icon = item.type === 'image' ? '🖼️' : (item.name.toLowerCase().endsWith('.pdf') ? '📄' : (item.name.toLowerCase().endsWith('.docx') ? '📝' : '📜'));
+                const icon = iconFor(item);
                 fileDiv.innerHTML = `<span class="icon">${icon}</span> <span class="name">${key}</span>`; // 不顯示標籤
                 li.appendChild(fileDiv);
 
@@ -386,7 +404,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 對於非 Markdown 文件，可以直接緩存最終 HTML 字符串
 
         try {
-            if (item.type === 'document' && item.name.toLowerCase().endsWith('.md')) { // 處理 Markdown 文件
+            if (item.type === 'webpage') { // 互動網頁（例如：君王擂台），直接嵌在檢視器裡玩
+                contentElement = document.createElement('iframe');
+                contentElement.src = viewUrlFor(item);
+                contentElement.className = 'webpage-frame';
+                contentElement.setAttribute('title', item.name);
+                contentElement.frameBorder = '0';
+                // 互動內容每次都要載入最新狀態，不做快取
+
+            } else if (item.type === 'document' && item.name.toLowerCase().endsWith('.md')) { // 處理 Markdown 文件
                 const response = await fetch(item.download_url); // 使用 download_url
                 if (!response.ok) throw new Error(`無法獲取內容: ${response.statusText}`);
                 let rawContent = await response.text();
@@ -504,7 +530,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // 始終設置「在新分頁開啟」按鈕的 href
-        viewerNewTabButton.href = item.download_url;
+        viewerNewTabButton.href = viewUrlFor(item);
 
 
         updatePinButtonState(); // 更新釘選按鈕狀態
@@ -569,7 +595,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         pinnedItems.forEach(item => {
             const li = document.createElement('li');
             li.className = 'pinned-item';
-            const icon = item.type === 'image' ? '🖼️' : (item.name.toLowerCase().endsWith('.pdf') ? '📄' : (item.name.toLowerCase().endsWith('.docx') ? '📝' : '📜'));
+            const icon = iconFor(item);
             li.innerHTML = `
                 <span class="pinned-item-info">
                     <span class="icon">${icon}</span>

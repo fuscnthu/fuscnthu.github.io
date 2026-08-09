@@ -1,0 +1,124 @@
+/* 水墨主題 — 疊在 showdown.css 之後，只覆寫變數與背景
+   宣紙底 + 淡墨暈染 + 遠近兩層墨山，硃砂印仍保留 */
+
+:root{
+  --ink:#efe8da;          /* 宣紙 */
+  --ink-2:#e6dfcf;        /* 卡片深色端 */
+  --ink-3:#f5f0e4;        /* 卡片淺色端／輸入框 */
+  --seal-red:#9c2b26;     /* 硃砂印 */
+  --seal-red-deep:#6f1c19;
+  --gold:#6f6656;         /* 主要強調色改成墨灰 */
+  --gold-soft:#241f1a;    /* 標題濃墨 */
+  --parchment:#3a342c;    /* 內文 */
+  --jade:#54695c;
+  --jade-soft:#5d7266;
+  --faded:#877e6f;        /* 次要文字 */
+  --bronze:#8a7355;
+  --mute-line:#a99e8c;
+  --mute-fill:#cfc6b3;
+  --danger:#9c2b26;
+  --on-jade:#f3f8f4;
+
+  --accent-rgb:90,80,64;      /* 墨灰 */
+  --seal-rgb:156,43,38;
+  --panel-rgb:245,240,228;
+  --panel-2-rgb:236,229,214;
+  --panel-3-rgb:250,246,238;
+  --scrim-rgb:58,52,44;
+
+  --line: rgba(var(--accent-rgb),0.3);
+}
+
+body{
+  background:
+    /* 淡墨暈染 */
+    radial-gradient(ellipse 55% 38% at 10% 6%,  rgba(48,52,56,0.16), transparent 62%),
+    radial-gradient(ellipse 40% 26% at 92% 18%, rgba(38,42,46,0.11), transparent 66%),
+    radial-gradient(ellipse 46% 30% at 26% 52%, rgba(60,64,68,0.07), transparent 70%),
+    radial-gradient(ellipse 62% 40% at 80% 88%, rgba(44,48,52,0.13), transparent 64%),
+    /* 紙紋 */
+    repeating-linear-gradient(96deg, rgba(120,108,88,0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(6deg,  rgba(120,108,88,0.035) 0 1px, transparent 1px 6px),
+    var(--ink);
+}
+
+/* 遠山：淡墨一抹 */
+body::before{
+  content:"";
+  position:fixed;
+  left:-4%; right:-4%; bottom:0;
+  height:46vh;
+  background:linear-gradient(180deg, rgba(62,68,72,0.20), rgba(62,68,72,0.04) 70%, transparent);
+  clip-path:polygon(0% 100%, 0% 58%, 7% 44%, 13% 55%, 22% 28%, 30% 49%, 38% 38%, 48% 62%, 57% 33%, 66% 52%, 74% 30%, 83% 54%, 91% 40%, 100% 56%, 100% 100%);
+  filter:blur(7px);
+  pointer-events:none;
+  z-index:-1;
+}
+
+/* 近山：墨色再濃一點 */
+body::after{
+  content:"";
+  position:fixed;
+  left:-6%; right:-6%; bottom:0;
+  height:26vh;
+  background:linear-gradient(180deg, rgba(40,44,48,0.26), rgba(40,44,48,0.06));
+  clip-path:polygon(0% 100%, 0% 46%, 11% 22%, 19% 40%, 29% 14%, 40% 38%, 50% 24%, 61% 44%, 71% 18%, 82% 40%, 92% 26%, 100% 42%, 100% 100%);
+  filter:blur(3.5px);
+  pointer-events:none;
+  z-index:-1;
+}
+
+/* 卡片改成半透明宣紙，讓後面的墨透出來 */
+.card{
+  background:linear-gradient(180deg, rgba(var(--panel-3-rgb),0.86), rgba(var(--panel-2-rgb),0.78));
+  box-shadow:0 6px 22px rgba(60,54,44,0.10);
+}
+.card:hover, .card:focus-visible{
+  box-shadow:0 14px 34px rgba(60,54,44,0.18);
+}
+.card.dim{opacity:0.32; filter:grayscale(0.55);}
+
+.dialog-box, .overlay-card{
+  background:linear-gradient(180deg, rgba(var(--panel-3-rgb),0.97), rgba(var(--panel-rgb),0.94));
+  box-shadow:0 16px 40px rgba(60,54,44,0.20);
+}
+
+.finale-portrait{
+  background:
+    radial-gradient(ellipse at 50% 22%, rgba(var(--accent-rgb),0.10), transparent 62%),
+    linear-gradient(180deg, rgba(var(--panel-3-rgb),0.9), rgba(var(--panel-2-rgb),0.85));
+  box-shadow:0 18px 46px rgba(60,54,44,0.22);
+}
+/* 大圖下方原本是往黑色壓，水墨版改成往紙色淡出 */
+.finale-portrait::after{
+  background:linear-gradient(180deg, transparent 52%, rgba(238,232,220,0.92));
+}
+.finale-plate .p-name{text-shadow:0 1px 0 rgba(255,255,255,0.5);}
+
+.finale-portrait .glyph{
+  color:rgba(36,31,26,0.82);
+  text-shadow:0 8px 26px rgba(60,54,44,0.18);
+}
+
+.pick{background:rgba(var(--panel-3-rgb),0.6);}
+.runner{background:rgba(var(--panel-3-rgb),0.6);}
+
+.progress-track{background:rgba(var(--accent-rgb),0.18);}
+.progress-fill{background:linear-gradient(90deg, var(--seal-red), #4d463a);}
+
+.vs-seal{
+  background:radial-gradient(circle at 35% 30%, rgba(var(--accent-rgb),0.14), transparent 65%);
+}
+
+.card-portrait, .pick-glyph{
+  background:radial-gradient(circle at 40% 30%, rgba(var(--accent-rgb),0.12), rgba(var(--panel-2-rgb),0.6));
+}
+
+.solid-btn{color:#fdfaf4;}
+.enthrone:hover, .enthrone:focus-visible{color:#fdfaf4;}
+
+h1{text-shadow:0 2px 18px rgba(60,54,44,0.12);}
+
+@media (prefers-reduced-motion: reduce){
+  body::before, body::after{filter:none;}
+}

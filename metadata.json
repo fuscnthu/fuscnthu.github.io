@@ -1,11 +1,23 @@
 [
     {
-        "path": "utils/cacheManager.js",
-        "type": "document",
+        "path": "互動遊戲/君王擂台.html",
+        "type": "webpage",
         "tags": [
-            "utils"
+            "互動遊戲",
+            "互動",
+            "小遊戲"
         ],
-        "description": "關於 cacheManager.js 的簡要說明。"
+        "description": "兩位帝王同台，選出你心中的第一名。人物資料放在 互動遊戲/assets/君王擂台/monarchs.json"
+    },
+    {
+        "path": "互動遊戲/詞人擂台.html",
+        "type": "webpage",
+        "tags": [
+            "互動遊戲",
+            "互動",
+            "小遊戲"
+        ],
+        "description": "水墨風的詞人排名擂台。人物資料放在 互動遊戲/assets/詞人擂台/poets.json"
     },
     {
         "path": "原創角色/楊廣/古代設立繪.png",
