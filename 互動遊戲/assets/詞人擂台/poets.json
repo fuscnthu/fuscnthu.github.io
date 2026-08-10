@@ -308,7 +308,11 @@
       "years": "1037–1101",
       "desc": "",
       "img": "",
-      "lines": []
+      "lines": [
+        "若我推辭，才是辜負了諸位眼光。",
+        "我就不客氣了。",
+        "（笑眯眯看著你）"
+      ]
     },
     {
       "id": "yanjidao",
@@ -421,6 +425,16 @@
       "era": "南宋",
       "dynasty": "南宋",
       "years": "1132–1170",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhushuzhen",
+      "name": "朱淑真",
+      "era": "南宋",
+      "dynasty": "南宋",
+      "years": "1135–1180",
       "desc": "",
       "img": "",
       "lines": []
@@ -579,6 +593,16 @@
       "lines": []
     },
     {
+      "id": "xucan",
+      "name": "徐燦",
+      "era": "明清",
+      "dynasty": "明末清初",
+      "years": "1617-1693",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
       "id": "chenweisong",
       "name": "陳維崧",
       "era": "明清",
@@ -629,6 +653,56 @@
       "lines": []
     },
     {
+      "id": "wuza",
+      "name": "吳藻",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1799-1862",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wangpengyun",
+      "name": "王鵬運",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1848-1904",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhengwenzhuo",
+      "name": "鄭文焯",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1856-1918",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhuzumou",
+      "name": "朱祖謀",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1857-1931",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "kuangzhouyi",
+      "name": "況周頤",
+      "era": "明清",
+      "dynasty": "清",
+      "years": "1859-1926",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
       "id": "wangguowei",
       "name": "王國維",
       "era": "明清",
@@ -637,6 +711,68 @@
       "desc": "",
       "img": "",
       "lines": []
+    },
+    {
+      "id": "zhaozunyue",
+      "name": "趙尊嶽",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1898–1965",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "xiachengtao",
+      "name": "夏承燾",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1900–1965",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "tangguizhang",
+      "name": "唐圭璋",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1901-1990",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "longyusheng",
+      "name": "龍榆生",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1902–1966",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "zhanantai",
+      "name": "詹安泰",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1902-1967",
+      "desc": "",
+      "img": "",
+      "lines": []
+    },
+    {
+      "id": "wangjingwei",
+      "name": "汪精衛",
+      "era": "民國",
+      "dynasty": "民初",
+      "years": "1883–1944",
+      "desc": "總之他有寫詞，真的。",
+      "img": "",
+      "lines": []
     }
+
+
   ]
 }
