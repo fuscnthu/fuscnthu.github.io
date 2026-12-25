@@ -1,0 +1,81 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - '!file.inFolder("故事集模板")'
+    - '!file.inFolder("Obsidian工具")'
+properties:
+  file.name:
+    displayName: 篇名
+  file.folder:
+    displayName: 資料夾
+  file.ctime:
+    displayName: 建檔時間
+  note.網站:
+    displayName: 網站
+  note.date:
+    displayName: 寫作日期
+  note.故事集:
+    displayName: 故事集
+views:
+  - type: table
+    name: 有沒有放
+    filters:
+      and:
+        - 'file.hasProperty("網站")'
+    groupBy:
+      property: note.網站
+      direction: ASC
+    order:
+      - file.name
+      - note.故事集
+      - note.date
+      - file.folder
+  - type: table
+    name: 依故事集
+    filters:
+      and:
+        - 'file.hasProperty("網站")'
+    groupBy:
+      property: note.故事集
+      direction: ASC
+    order:
+      - file.name
+      - note.網站
+      - note.date
+      - file.folder
+  - type: table
+    name: 依日期
+    filters:
+      and:
+        - 'file.hasProperty("網站")'
+    order:
+      - file.name
+      - note.date
+      - file.ctime
+      - note.網站
+      - note.故事集
+    sort:
+      - property: note.date
+        direction: DESC
+      - property: file.ctime
+        direction: DESC
+  - type: table
+    name: 還沒填日期
+    filters:
+      and:
+        - 'file.hasProperty("網站")'
+        - '!note.date'
+    order:
+      - file.name
+      - note.date
+      - file.ctime
+      - note.故事集
+  - type: table
+    name: 待確認
+    filters:
+      and:
+        - 'note["網站"] == "待確認"'
+    order:
+      - file.name
+      - note.故事集
+      - file.folder

@@ -1,660 +1,1144 @@
-// script.js
-import { CacheManager } from './utils/cacheManager.js'; // 請確保路徑正確
+import { plantGarden } from './garden.js?v=7';
+import { showPlum } from './plum.js?v=2';
+import { applyTones, markRhymes, shrinkExtras } from './poem-tones.js?v=11';
+import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
+import { callStickman } from './stickman.js?v=13';
+import { AT_ABOUT } from './stickman-lines.js?v=4';
 
-document.addEventListener('DOMContentLoaded', async () => {
+const RAW_BASE = 'https://raw.githubusercontent.com/fuscnthu/fuscnthu.github.io/main/';
+const KIND_LABEL = { document: '設定', image: '圖片' };
 
-    // --- 網站設定常數 ---
-    const GITHUB_USERNAME = 'fuscnthu'; // GitHub 使用者名稱
-    const REPO_NAME = 'fuscnthu.github.io'; // 儲存庫名稱
-    const METADATA_FILE = 'metadata.json'; // 儲存庫根目錄下的中介資料檔名
+const content = document.getElementById('content');
+const sidebar = document.getElementById('sidebar');
+const menuButton = document.getElementById('menu-button');
+const sidebarToggle = document.getElementById('sidebar-toggle');
+const themeButton = document.getElementById('theme-button');
+const searchInput = document.getElementById('search-input');
 
-    // --- DOM 元素引用 ---
-    const searchInput = document.getElementById('searchInput');
-    const tagsContainer = document.getElementById('tags-container');
-    const loadingMessage = document.getElementById('loading-message');
-    const rightPanelViewer = document.getElementById('right-panel-viewer');
-    const viewerTitle = document.getElementById('viewer-title');
-    const viewerContent = document.getElementById('viewer-content');
-    const viewerPinButton = document.getElementById('viewer-pin-button');
-    const viewerNewTabButton = document.getElementById('viewer-new-tab-button');
-    const viewerCloseButton = document.getElementById('viewer-close-button');
-    const contentDisplayArea = document.getElementById('content-display-area');
+let items = [];
+let blurbs = new Map(); // 故事集名稱 → 一句簡介
+let picks = []; // 精選推薦的篇名
+let currentPath = '';
+let readerNotes = null; // 註解，沒有註解就沒有
+let renderId = 0; // 換頁時加一，讓還在下載的舊頁面知道自己過期了
 
-    const fileTreePathContainer = document.getElementById('file-tree-path');
-    const homeButton = document.getElementById('home-button');
-    const fileListContainer = document.getElementById('file-list');
+// ---------- 小工具 ----------
 
-    // 新增的 DOM 元素引用
-    const pinnedItemsPanel = document.getElementById('pinned-items-panel');
-    const pinnedItemsList = document.getElementById('pinned-items-list');
-    const noPinnedItemsMessage = document.getElementById('no-pinned-items');
+const escapeHtml = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const encodePath = path => path.split('/').map(encodeURIComponent).join('/');
+const pageLink = path => '#/' + encodePath(path);
+const pickRandom = list => list[Math.floor(Math.random() * list.length)];
+const ofType = type => visibleItems().filter(item => item.type === type);
+const folderOf = path => path.split('/').slice(0, -1).join('/');
+const formatNumber = n => n.toLocaleString('zh-Hant');
 
+// 資料夾前面的「014-」只用來排序，畫面和網址都不顯示
+const hideNumbers = path => path.replace(/(^|\/)\d+-(?=[^/]*\/)/g, '$1');
+const itemLink = item => pageLink(hideNumbers(item.path));
 
-    // --- 全域變數 ---
-    let allItems = []; // 包含所有檔案的原始列表
-    let fileTreeData = {}; // 完整的樹狀結構資料
-    let currentPathParts = []; // 當前瀏覽的路徑片段，如 ['docs', 'subfolder']
-    let currentDisplayTree = {}; // 當前正在顯示的資料夾樹狀物件
-    let pinnedItems = JSON.parse(localStorage.getItem('pinnedItems')) || [];
-    let currentItem = null; // 當前在檢視器中打開的項目
+function normalizeItem(raw) {
+    const fileName = raw.path.split('/').pop();
+    let name = raw.title || fileName.replace(/\.[^.]+$/, '');
+    // 檔名只有數字時看不出是哪一部，前面補上資料夾名
+    if (/^\d+$/.test(name)) name = `${raw.path.split('/').at(-2).replace(/^\d+-/, '')} ${name}`;
+    const isPlaceholder = raw.description === `關於 ${fileName} 的簡要說明。`;
+    return {
+        ...raw,
+        book: raw.book && raw.book.replace(/^\d+-/, ''),
+        tags: raw.tags || [],
+        collections: raw.collections || [],
+        // 設定都列在「設定」欄底下，名稱不必再寫一次「設定」
+        title: raw.type === 'document' ? name.replace(/(?!^)設定$/, '') : name,
+        description: isPlaceholder ? '' : raw.description || ''
+    };
+}
 
-    // 實例化 CacheManager
-    const cacheManager = new CacheManager();
-
-    // --- 1. 資料初始化與載入 (initializeData) ---
-    async function initializeData() {
-        loadingMessage.style.display = 'block';
-
-        const metadataUrl = `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${REPO_NAME}/main/${METADATA_FILE}`;
-
+// 線上版優先讀 GitHub 上的原始檔：自動更新的那次提交不會觸發網站重新部署
+async function loadJson(file) {
+    const sources = location.hostname.endsWith('github.io') ? [RAW_BASE, ''] : [''];
+    for (const base of sources) {
         try {
-            const response = await fetch(metadataUrl);
-            if (!response.ok) {
-                throw new Error(`無法獲取 ${METADATA_FILE}: ${response.statusText}`);
-            }
-            const metadata = await response.json();
-
-            allItems = metadata.map(metaItem => {
-                const downloadUrl = `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${REPO_NAME}/main/${metaItem.path}`;
-                return {
-                    name: metaItem.path.split('/').pop(),
-                    path: metaItem.path,
-                    type: metaItem.type || 'document',
-                    tags: metaItem.tags || [],
-                    description: metaItem.description || `沒有描述 - ${metaItem.path}`,
-                    download_url: downloadUrl // 保持 download_url 一致性
-                };
-            });
-
-            // 隱藏 'utils/' 資料夾下的檔案
-            allItems = allItems.filter(item => !item.path.startsWith('utils/'));
-
-            fileTreeData = buildFileTree(allItems);
-
-            loadingMessage.style.display = 'none';
-            renderTags();
-            updatePinButtonState(); // 初始化時更新釘選按鈕狀態
-            renderPinnedItems(); // 初始化時渲染釘選面板
-
-            // 初始化時更新主佈局
-            updateMainLayoutClass();
-
-            // --- 新增的 URL Hash 處理邏輯 ---
-            handleUrlHash(); // 處理初始 URL Hash
-            window.addEventListener('hashchange', handleUrlHash); // 監聽 Hash 變化
-
+            const response = await fetch(base + file, { cache: 'no-cache' });
+            if (response.ok) return await response.json();
         } catch (error) {
-            console.error('初始化資料失敗:', error);
-            // 載入失敗時，顯示錯誤訊息，但仍然嘗試導航到根目錄（儘管內容可能為空）
-            loadingMessage.textContent = `載入資料失敗：${error.message}。請確保儲存庫公開，並 ${METADATA_FILE} 存在且格式正確。`;
-            fileListContainer.innerHTML = ''; // 清空列表，因為沒有數據可顯示
-
-            // 即使載入失敗，也要嘗試渲染麵包屑和主佈局，讓頁面結構正常
-            currentPathParts = []; // 設置為根路徑
-            currentDisplayTree = {}; // 清空顯示樹
-            renderBreadcrumbs(); // 渲染根麵包屑
-            updateMainLayoutClass(); // 更新佈局
+            console.warn(`讀取 ${file} 失敗`, base, error);
         }
     }
+    throw new Error(`讀不到 ${file}`);
+}
+const loadItems = async () => (await loadJson('metadata.json')).map(normalizeItem);
 
-    // --- 新增的 handleUrlHash 函數 ---
-    function handleUrlHash() {
-        const hash = window.location.hash; // 獲取當前的 URL Hash (例如: #/folder1/subfolder/)
-        let pathFromHash = [];
+// 使用者自己寫的清單檔，取出每一行「- 」後面的字；讀不到就當作沒寫
+async function loadList(file) {
+    const response = await fetch(encodePath(file), { cache: 'no-cache' }).catch(() => null);
+    const text = response?.ok ? await response.text() : '';
+    return [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
+}
+const loadPicks = () => loadList('精選推薦.md');
+// 故事集簡介.md 的每一行是「名稱：簡介」
+const loadBlurbs = async () => new Map((await loadList('故事集簡介.md')).filter(line => line.includes('：'))
+    .map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
 
-        if (hash) {
-            // 移除 # 符號，並以 / 分割路徑
-            // 例如: #/原創角色/楊廣/ => ["", "原創角色", "楊廣", ""]
-            // 濾掉空字串並解碼 URI component
-            pathFromHash = hash.substring(1).split('/').filter(part => part !== '').map(decodeURIComponent);
+// ---------- 設定預設藏起來 ----------
+
+// 只記在這次開啟的分頁，下次再來又是藏起來的
+const isPeeking = () => sessionStorage.getItem('peek') === 'yes';
+const isHidden = item => item.type === 'document' && !isPeeking();
+// 遊戲不出現在網站任何地方，只保留舊的分享連結能轉過去
+// 放在「插圖」資料夾裡的圖只出現在用到它的文章裡，不列進目錄、圖庫和搜尋
+const isIllustration = item => item.type === 'image' && item.path.split('/').includes('插圖');
+const visibleItems = () => items.filter(item => item.type !== 'webpage' && !isHidden(item) && !isIllustration(item));
+const peekButton = () => items.some(item => item.type === 'document')
+    ? `<button class="peek-button" data-action="peek">${isPeeking() ? '把設定藏回去' : '我想偷看設定'}</button>`
+    : '';
+
+// 可以收合的區塊，收合的狀態記在瀏覽器
+const closedSections = () => JSON.parse(localStorage.getItem('closedSections') || '[]');
+const foldTitle = open => open ? '收合' : '展開';
+const fold = (key, heading, body) => {
+    const open = !closedSections().includes(key);
+    return `<details data-section="${escapeHtml(key)}"${open ? ' open' : ''}><summary title="${foldTitle(open)}">${heading}<span class="fold-icon">${FOLD_ICON}</span></summary>${body}</details>`;
+};
+
+// 設定先分世界觀（和故事集同一套名稱）；沒寫類別的直接列在世界觀底下，人物等類別再分一層
+function settingKinds(list, key) {
+    const links = part => `<ul>${part.map(item =>
+        `<li><a href="${itemLink(item)}"${item.path === currentPath ? ' aria-current="page"' : ''}>${escapeHtml(item.title)}</a></li>`).join('')}</ul>`;
+    const loose = list.filter(item => !item.group);
+    const kinds = [...Map.groupBy(list.filter(item => item.group), item => item.group)].sort(([a], [b]) => (b === '人物') - (a === '人物'));
+    return `<div class="setting-kinds">${loose.length ? links(loose) : ''}${kinds.map(([kind, part]) => fold(`${key}/${kind}`, `<h4>${escapeHtml(kind)}</h4>`, links(part))).join('')}</div>`;
+}
+function settingsTree(documents) {
+    const worlds = new Map();
+    for (const item of documents) {
+        for (const name of item.collections.length ? item.collections : [NO_COLLECTION]) {
+            if (!worlds.has(name)) worlds.set(name, []);
+            worlds.get(name).push(item);
         }
+    }
+    return [...worlds].map(([name, list]) => fold(`設定/${name}`, `<h3>${escapeHtml(name)}</h3>`, settingKinds(list, `設定/${name}`))).join('');
+}
 
-        // 如果 Hash 指定的是一個檔案路徑 (例如: #/folder/file.md)
-        // 我們需要判斷最後一個部分是否是檔案，然後導航到其父資料夾並開啟檔案
-        if (pathFromHash.length > 0) {
-            const potentialFilePath = pathFromHash.join('/');
-            const foundItem = allItems.find(item => item.path === potentialFilePath);
-            if (foundItem) {
-                // 如果是檔案，則導航到其父資料夾，然後打開該檔案
-                const parentPathParts = pathFromHash.slice(0, -1);
-                navigateTo(parentPathParts);
-                // 等待 navigateTo 渲染完成，再嘗試開啟檔案，或者直接在 navigateTo 後打開
-                // 這裡簡化處理，直接在導航後嘗試打開，因為 allItems 已經載入
-                // 為了確保 showViewer 在 DOM 更新後執行，可以使用 setTimeout 稍微延遲
-                // 但對於簡單的導航，直接呼叫通常也足夠
-                setTimeout(() => {
-                    showViewer(foundItem);
-                    // 在文件列表中將選中的文件高亮
-                    const fileElements = document.querySelectorAll('.file-item');
-                    fileElements.forEach(el => {
-                        const nameSpan = el.querySelector('.name');
-                        if (nameSpan && nameSpan.textContent === foundItem.name) {
-                            el.classList.add('active');
-                        } else {
-                            el.classList.remove('active');
-                        }
-                    });
-                }, 50); // 短暫延遲
-                return; // 處理完畢
+const PEOPLE_PAGE = '所有人物';
+const isPerson = item => item.type === 'document' && item.group === '人物';
+
+async function togglePeek() {
+    sessionStorage.setItem('peek', isPeeking() ? 'no' : 'yes');
+    const current = items.find(item => item.path === currentPath);
+    // 正在看小說或圖片時只更新左邊，不打斷閱讀位置
+    if (current && current.type !== 'document') return renderSidebar();
+    const scroll = window.scrollY;
+    const menuOpen = sidebar.classList.contains('open');
+    await route();
+    window.scrollTo(0, scroll);
+    if (menuOpen) menuButton.click();
+}
+
+// ---------- 分類與推薦 ----------
+
+const NO_COLLECTION = '未分類';
+const collectionLink = name => pageLink(`故事集/${name}`);
+const collectionNames = item => item.collections.join('、');
+const inCollection = (item, name) => name === NO_COLLECTION ? !item.collections.length : item.collections.includes(name);
+
+// 正劇是有章節順序的作品；其他資料夾各是一本小書；番外看資料夾名稱；其餘是單篇
+const isMain = item => Boolean(item.series) && !item.book;
+const isExtra = item => !isMain(item) && item.path.split('/').some(folder => folder.startsWith('番外'));
+const partRank = item => isMain(item) ? 0 : item.book ? 3 : isExtra(item) ? 1 : 2;
+// 詞依詞牌排（小令、中調、長調），不是詞的排最後
+const tuneOrder = item => item.tune ? item.tune.order : 999;
+const byReadingOrder = (a, b) => partRank(a) - partRank(b)
+    || (a.book || '').localeCompare(b.book || '')
+    || (a.series && b.series ? a.series.localeCompare(b.series) || a.chapter - b.chapter : 0)
+    || tuneOrder(a) - tuneOrder(b);
+
+// 依故事集分組的小說與設定，有正劇的排前面；沒填故事集的小說放在最後的「未分類」
+function textsByCollection() {
+    const texts = visibleItems().filter(item => item.type === 'novel' || item.type === 'document');
+    const groups = [...new Set(texts.flatMap(item => item.collections))]
+        .map(name => [name, texts.filter(item => item.collections.includes(name)).sort(byReadingOrder)])
+        .sort(([, a], [, b]) => b.some(isMain) - a.some(isMain));
+    const unsorted = ofType('novel').filter(novel => !novel.collections.length);
+    if (unsorted.length) groups.push([NO_COLLECTION, unsorted]);
+    return groups;
+}
+
+// 共同的 tag 越多、越少見，分數越高
+function relatedTo(item) {
+    const usage = {};
+    visibleItems().forEach(other => other.tags.forEach(tag => { usage[tag] = (usage[tag] || 0) + 1; }));
+    return visibleItems()
+        .filter(other => other.path !== item.path && !(item.series && other.series === item.series)) // 同一部的其他回已經有上一章／下一章
+        .map(other => ({
+            other,
+            score: other.tags.filter(tag => item.tags.includes(tag)).reduce((sum, tag) => sum + 1 / usage[tag], 0)
+                + (other.collections.some(name => item.collections.includes(name)) ? .1 : 0) // 沒有共同 tag 時推薦同一個故事集
+        }))
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map(entry => entry.other);
+}
+
+// ---------- 共用版面 ----------
+
+function novelList(novels) {
+    return `<ul class="novel-list">${novels.map(novel => `
+        <li>
+            <a class="novel-title" href="${itemLink(novel)}">${escapeHtml(novel.title)}</a>
+            <span class="meta">${formatNumber(novel.words)} 字</span>
+            <p>${escapeHtml(novel.description || novel.excerpt)}</p>
+        </li>`).join('')}</ul>`;
+}
+
+function imageGrid(images) {
+    return `<ul class="image-grid">${images.map(image => `
+        <li><a href="${itemLink(image)}">
+            <img src="${encodePath(image.path)}" alt="" loading="lazy">
+            <span>${escapeHtml(image.title)}</span>
+        </a></li>`).join('')}</ul>`;
+}
+
+// 咚咚後面註明是哪個故事集，已經列在故事集底下時不用
+function linkList(list, showsCollection = true) {
+    return `<ul class="link-list">${list.map(item => `
+        <li><a href="${itemLink(item)}">${escapeHtml(item.title)}</a> <span class="meta">${item.type === 'novel' ? showsCollection ? escapeHtml(collectionNames(item)) : '' : KIND_LABEL[item.type] || '檔案'}</span></li>`).join('')}</ul>`;
+}
+
+// 文章所屬的目錄頁；沒填故事集的小說回「未分類」，其他檔案沒有目錄
+function contentsLink(item) {
+    const name = item.collections[0] || (item.type === 'novel' ? NO_COLLECTION : '');
+    return name && collectionLink(name);
+}
+function breadcrumb(item) {
+    const folders = folderOf(hideNumbers(item.path)).split('/').filter(Boolean);
+    const links = contentsLink(item)
+        ? [`<a href="${contentsLink(item)}">${escapeHtml(item.collections[0] || NO_COLLECTION)}</a>`, item.book && escapeHtml(item.book)].filter(Boolean)
+        : folders.map((name, i) => `<a href="${pageLink(folders.slice(0, i + 1).join('/'))}">${escapeHtml(name)}</a>`);
+    return `<nav class="breadcrumb" aria-label="所在位置"><a href="#/">首頁</a> › ${links.join(' › ')}</nav>`;
+}
+
+function setPage(title, html) {
+    document.title = title ? `${title}｜浮言亂語` : '浮言亂語';
+    content.innerHTML = html;
+    updateFocus();
+}
+
+// 標題右邊的按鈕，左邊導覽和首頁共用
+function headingButton(path, label) {
+    return `<a class="heading-button" href="${pageLink(path)}"${currentPath === path ? ' aria-current="page"' : ''}>${label}</a>`;
+}
+const allNovelsButton = () => headingButton('小說', '所有咚咚');
+const allPeopleButton = () => visibleItems().some(isPerson) ? headingButton(PEOPLE_PAGE, PEOPLE_PAGE) : '';
+
+function renderSidebar() {
+    const link = (href, label, note) => {
+        const active = decodeURIComponent(href) === '#/' + currentPath;
+        return `<li><a href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>${note ? `<span class="meta">${escapeHtml(note)}</span>` : ''}</li>`;
+    };
+
+    sidebar.innerHTML = `
+        <ul>${link('#/', '首頁')}<li><button class="link-button" data-action="dice">隨機帶我去</button></li></ul>
+        <div class="heading-row"><h2>故事集</h2>${allNovelsButton()}</div>
+        <ul>${textsByCollection().map(([name, list]) => link(collectionLink(name), name, list.length)).join('')}</ul>
+        ${isPeeking() ? `<div class="heading-row"><h2>設定</h2>${allPeopleButton()}</div>${settingsTree(ofType('document'))}` : ''}
+        ${peekButton()}`;
+}
+
+// ---------- 各種頁面 ----------
+
+function renderHome() {
+    const novels = ofType('novel');
+    const featured = picks.map(title => novels.find(novel => novel.title === title)).filter(Boolean);
+    const totalWords = novels.reduce((sum, novel) => sum + novel.words, 0);
+    const quotes = novels.flatMap(novel => (novel.quotes || []).map(text => ({ text, novel })));
+    // 依寫作日期，新的在前；沒填日期的不列
+    const latest = novels.filter(novel => novel.written).sort((a, b) => b.written.localeCompare(a.written)).slice(0, 6);
+
+    const box = (title, body, action = '') => `<section class="box"><div class="heading-row"><h2>${title}</h2>${action}</div>${body}</section>`;
+
+    setPage('', `
+        <div class="welcome">
+            <canvas class="plum" role="img" aria-label="月光下的水墨梅樹"></canvas>
+            <div class="welcome-text">
+            <h1>歡迎來到浮言亂語</h1>
+            <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice">擲一次骰子</button>。</p>
+            </div>
+        </div>
+        ${resumeBox()}
+        <div class="home-grid">
+            <div>
+                ${featured.length ? box('精選推薦', featured.map(novel => `
+                    <article class="pick"><h3><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a></h3>
+                    <p class="excerpt">${escapeHtml(novel.excerpt)}</p>
+                    <p><a href="${itemLink(novel)}">閱讀全文</a> <span class="meta">${formatNumber(novel.words)} 字</span></p></article>`).join('')) : ''}
+                ${quotes.length ? box('書中摘句', `<ul class="quotes">${shuffle(quotes).slice(0, 3).map(({ text, novel }) => `
+                    <li><span>${escapeHtml(text)}</span><a href="${itemLink(novel)}">《${escapeHtml(novel.title)}》</a><span class="brush-gap">&nbsp;</span><button class="brush-button" data-action="copyQuote" data-title="${escapeHtml(novel.title)}" title="抄下這句" aria-label="抄下這句：${escapeHtml(text)}">${BRUSH}</button></li>`).join('')}</ul>`) : ''}
+                ${box('故事集', bookshelf(), allNovelsButton())}
+            </div>
+            <div>
+                ${box('最近收錄', `<ul class="link-list">${latest.map(novel => `
+                    <li class="with-note"><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a><span class="meta">${novel.written}</span></li>`).join('')}</ul>`)}
+                ${isPeeking() ? box('設定', settingsTree(ofType('document')), allPeopleButton()) : ''}
+                ${peekButton()}
+            </div>
+        </div>`);
+    paintPlum();
+}
+
+// 首頁的故事集：一本一本的書，滑上去（手機點一下）翻出簡介
+function bookshelf() {
+    return `<ul class="shelf">${textsByCollection().map(([name, list]) => {
+        const count = `${list.length} 篇`;
+        const blurb = blurbs.get(name);
+        return `<li><a class="volume" href="${collectionLink(name)}">
+            <span class="volume-title">${escapeHtml(name)}</span><span class="volume-count">${count}</span>
+            ${blurb ? `<span class="volume-page"><strong aria-hidden="true">${escapeHtml(name)}</strong><span>${escapeHtml(blurb)}</span><span class="volume-hint" aria-hidden="true">再點一下翻開</span></span>` : ''}</a></li>`;
+    }).join('')}</ul>`;
+}
+
+function paintPlum() {
+    const canvas = content.querySelector('.plum');
+    if (canvas) showPlum(canvas);
+}
+
+function shuffle(list) {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+function renderListing(title, list, emptyText) {
+    const novels = list.filter(item => item.type === 'novel');
+    const images = list.filter(item => item.type === 'image');
+    const others = list.filter(item => item.type !== 'novel' && item.type !== 'image');
+    setPage(title, `
+        <h1>${escapeHtml(title)}</h1>
+        ${list.length ? '' : `<p>${emptyText}</p>`}
+        ${novels.length ? novelList(novels) : ''}
+        ${others.length ? linkList(others) : ''}
+        ${images.length ? imageGrid(images) : ''}`);
+}
+
+// 跨世界觀的清單，才需要在名字右邊標出是哪個世界觀
+function renderPeople() {
+    setPage(PEOPLE_PAGE, `<h1>${PEOPLE_PAGE}</h1><ul class="link-list people">${ofType('document').filter(isPerson).map(item => `
+        <li class="with-note"><a href="${itemLink(item)}">${escapeHtml(item.title)}</a><span class="meta">${escapeHtml(collectionNames(item))}</span></li>`).join('')}</ul>`);
+}
+
+function renderAllNovels() {
+    setPage('所有咚咚', `<h1>所有咚咚</h1>${textsByCollection().map(([name, list]) => [name, list.filter(item => item.type === 'novel')]).filter(([, list]) => list.length).map(([name, list]) => `
+        <h2 class="section-title"><a href="${collectionLink(name)}">${escapeHtml(name)}</a></h2>
+        ${novelList(list)}`).join('')}`);
+}
+
+function renderCollection(name) {
+    // 「未分類」只列小說，否則所有沒填的圖片都會跑進來
+    const list = name === NO_COLLECTION ? ofType('novel') : visibleItems();
+    const inside = list.filter(item => inCollection(item, name)).sort(byReadingOrder);
+    if (inside.some(item => isMain(item) || item.tune || item.book)) renderContents(name, inside);
+    else renderListing(name, inside, '這個故事集還沒有內容。');
+}
+
+// 目錄的一列：章次、篇名、點線、字數
+// 詩詞另外標幾首；只有格律或還沒寫完的沒有首數
+function lengthNote(item) {
+    if (item.poems === undefined) return `${formatNumber(item.words)} 字`;
+    const poems = item.poems ? `${item.poems} 首` : item.excerpt ? '未完' : '只有格律';
+    return item.tune ? [`${item.tune.length} 字`, escapeHtml(item.tune.mode || item.tune.rhyme || ''), poems].filter(Boolean).join('・') : poems;
+}
+function contentsRow(item) {
+    const [, label, title] = item.title.match(/^(序|第[^\s]{1,4}[回章話]|\d+)\s+(.+)$/) || [null, '', item.title];
+    return `<li><a href="${itemLink(item)}">
+        ${item.series ? `<span class="contents-label">${escapeHtml(label)}</span>` : ''}
+        <span class="contents-title">${escapeHtml(title)}</span>
+        <span class="contents-dots"></span>
+        <span class="meta">${lengthNote(item)}</span></a></li>`;
+}
+
+// 有正劇的故事集：像書本目錄，正劇在前，番外與其他短篇分開放在後面
+function renderContents(name, list) {
+    const novels = list.filter(item => item.type === 'novel' && !item.book);
+    const books = Map.groupBy(list.filter(item => item.book), item => item.book);
+    const main = novels.filter(isMain);
+    const tunes = novels.some(item => item.tune) ? ['小令', '中調', '長調', '曲'] : [];
+    const countPoems = part => part.reduce((sum, item) => sum + (item.poems || 0), 0);
+    const poemKinds = [
+        ['詩', novels.filter(item => !item.tune)],
+        ['詞', novels.filter(item => item.tune && item.tune.group !== '曲')],
+        ['曲', novels.filter(item => item.tune?.group === '曲')]
+    ].filter(([, part]) => part.length);
+    const documents = list.filter(item => item.type === 'document');
+    const images = list.filter(item => item.type === 'image');
+    const section = (title, part, note = `${part.length} 篇`) => part.length ? fold(`${name}/${title}`, `<h2>${escapeHtml(title)}<span class="meta">${note}</span></h2>`, `<ol>${part.map(contentsRow).join('')}</ol>`) : '';
+    setPage(name, `
+        <div class="contents">
+            <header>
+                <h1>${escapeHtml(name)}</h1>
+                ${tunes.length ? `<p class="meta">共 ${countPoems(novels)} 首（${poemKinds.map(([kind, part]) => `${kind} ${countPoems(part)}`).join('、')}）</p>` : ''}
+                ${main.length ? `<p class="meta">正劇 ${main.length} 章，共 ${formatNumber(main.reduce((sum, item) => sum + item.words, 0))} 字</p>
+                <a class="btn" href="${itemLink(main[0])}">從頭開始讀</a>` : ''}
+            </header>
+            ${section('正劇', main)}
+            ${[...books].map(([book, part]) => section(book, part, `小書・${part.length} 篇`)).join('')}
+            ${section(main.length ? '番外' : '單篇', tunes.length ? [] : novels.filter(item => !isMain(item)))}
+            ${section('詩', tunes.length ? novels.filter(item => !item.tune) : [])}
+            ${tunes.map(group => section(group === '曲' ? group : `詞・${group}`, novels.filter(item => item.tune && item.tune.group === group))).join('')}
+        </div>
+        ${documents.length ? fold(`${name}/設定`, '<h2 class="section-title">設定</h2>', settingKinds(documents, `設定/${name}`)) : ''}
+        ${images.length ? fold(`${name}/圖片`, '<h2 class="section-title">圖片</h2>', imageGrid(images)) : ''}`);
+}
+
+// ---------- 全文搜尋 ----------
+
+let texts = null; // 每篇的內文，第一次搜尋時才下載
+let findAt = null; // 從搜尋結果點進來時，要跳到的那一句
+const SHOWN_LINES = 3; // 每篇先列幾句
+const MORE_LINES = 20; // 展開後最多再列幾句
+
+// 截出關鍵字前後的一小段，並標出關鍵字
+function snippet(line, words) {
+    const lower = line.toLowerCase();
+    const first = Math.min(...words.map(word => lower.indexOf(word)).filter(at => at >= 0));
+    const start = first > 24 ? first - 16 : 0;
+    const end = Math.min(line.length, start + 72);
+    let html = start ? '……' : '';
+    for (let i = start; i < end;) {
+        const word = words.filter(other => lower.startsWith(other, i)).sort((a, b) => b.length - a.length)[0];
+        html += word ? `<mark>${escapeHtml(line.slice(i, i + word.length))}</mark>` : escapeHtml(line[i]);
+        i += word ? word.length : 1;
+    }
+    return html + (end < line.length ? '……' : '');
+}
+
+async function renderSearch(query, id) {
+    searchInput.value = query;
+    const words = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+    const heading = `搜尋「${query}」`;
+    let failed = false;
+    if (!texts) {
+        setPage(heading, `<h1>${escapeHtml(heading)}</h1><p>搜尋中……</p>`);
+        const loaded = await loadJson('search.json').catch(error => { console.error(error); });
+        if (loaded) texts = loaded;
+        failed = !loaded;
+        if (id !== renderId) return;
+    }
+    const found = visibleItems().map(item => {
+        const info = [item.title, hideNumbers(item.path), item.description, item.excerpt, ...item.tags, ...item.collections].join(' ').toLowerCase();
+        const text = texts?.[item.path] || '';
+        const lower = text.toLowerCase();
+        if (!words.every(word => info.includes(word) || lower.includes(word))) return null;
+        const matched = line => words.filter(word => line.toLowerCase().includes(word)).length;
+        // 同時有好幾個關鍵字的句子排前面
+        const lines = text.split('\n').filter(matched).sort((a, b) => matched(b) - matched(a));
+        return { item, lines, inTitle: words.every(word => item.title.toLowerCase().includes(word)) };
+    }).filter(Boolean).sort((a, b) => b.inTitle - a.inTitle);
+    const works = found.filter(({ item }) => item.type !== 'image');
+    const images = found.filter(({ item }) => item.type === 'image').map(({ item }) => item);
+
+    const hits = (item, lines) => lines.map(line =>
+        `<li><a href="${itemLink(item)}" data-find="${escapeHtml(line)}" data-words="${escapeHtml(words.join(' '))}">${snippet(line, words)}</a></li>`).join('');
+    setPage(heading, `
+        <h1>${escapeHtml(heading)}</h1>
+        ${failed ? '<p>內文暫時搜不到，先列出篇名符合的。重新整理可以再試一次。</p>' : ''}
+        ${found.length ? '' : '<p>找不到符合的內容。換個關鍵字，或擲一次幸運骰子。</p>'}
+        ${works.length ? `<ul class="novel-list search-list">${works.map(({ item, lines }) => `
+            <li>
+                <a class="novel-title" href="${itemLink(item)}">${escapeHtml(item.title)}</a>
+                <span class="meta">${escapeHtml(item.type === 'novel' ? collectionNames(item) : KIND_LABEL[item.type] || '檔案')}${lines.length ? `・內文 ${lines.length} 處` : ''}</span>
+                ${lines.length ? `<ul class="hits">${hits(item, lines.slice(0, SHOWN_LINES))}</ul>` : `<p>${escapeHtml(item.description || item.excerpt || '')}</p>`}
+                ${lines.length > SHOWN_LINES ? `<details><summary class="more-hits">再看 ${Math.min(MORE_LINES, lines.length - SHOWN_LINES)} 處<span class="fold-icon">${FOLD_ICON}</span></summary><ul class="hits">${hits(item, lines.slice(SHOWN_LINES, SHOWN_LINES + MORE_LINES))}</ul></details>` : ''}
+            </li>`).join('')}</ul>` : ''}
+        ${images.length ? imageGrid(images) : ''}`);
+}
+
+// 在文章裡找出那一句，回傳關鍵字的範圍；空白與 md 符號不比對，平仄小字和註解跳過
+function findInPage(page, { line, words }) {
+    const isNoise = char => /[\s*_`\\]/.test(char);
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, node =>
+        node.parentElement.closest('header, .tone, .tone-remark, .tune-form, .note-ref, .inline-note, .margin-notes, .endnotes') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+    const places = [];
+    let text = '';
+    while (walker.nextNode()) {
+        [...walker.currentNode.data].reduce((offset, char) => {
+            if (!isNoise(char)) {
+                for (let i = 0; i < char.length; i++) places.push([walker.currentNode, offset + i]);
+                text += char;
             }
-        }
-
-        // 如果 Hash 指定的是資料夾路徑，或者 Hash 為空，則導航到該資料夾
-        navigateTo(pathFromHash);
+            return offset + char.length;
+        }, 0);
     }
+    const squeeze = value => [...value].filter(char => !isNoise(char)).join('').toLowerCase();
+    const lower = text.toLowerCase();
+    const wanted = squeeze(line);
+    const from = Math.max(0, lower.indexOf(wanted));
+    const ranges = words.map(squeeze).filter(Boolean).map(word => {
+        const at = lower.indexOf(word, from);
+        if (at < 0) return null;
+        const range = document.createRange();
+        range.setStart(...places[at]);
+        const [node, offset] = places[at + word.length - 1];
+        range.setEnd(node, offset + 1);
+        return { at, range };
+    }).filter(Boolean).sort((a, b) => a.at - b.at);
+    return ranges.map(({ range }) => range);
+}
 
-    // --- 小工具：依項目類型取得圖示 / 可直接開啟的網址 ---
-    function iconFor(item) {
-        if (item.type === 'image') return '🖼️';
-        if (item.type === 'webpage') return '🎮';
-        const lower = item.name.toLowerCase();
-        if (lower.endsWith('.pdf')) return '📄';
-        if (lower.endsWith('.docx')) return '📝';
-        return '📜';
-    }
+// 同一部作品的上一章與下一章；直排時往左翻，所以下一章在左邊（由 CSS 對調）
+function chapterNav(item) {
+    if (!item.series) return '';
+    const chapters = visibleItems().filter(other => other.series === item.series).sort((a, b) => a.chapter - b.chapter);
+    const index = chapters.indexOf(item);
+    const link = (chapter, label, kind) => chapter
+        ? `<a class="chapter-link ${kind}" rel="${kind}" href="${itemLink(chapter)}"><span class="meta">${label}</span><span>${escapeHtml(chapter.title)}</span></a>`
+        : '<span class="chapter-link"></span>';
+    return `<nav class="chapter-nav" aria-label="章節">
+        ${link(chapters[index - 1], '上一章', 'prev')}
+        <span class="chapter-count">${item.collections[0] ? `<a href="${collectionLink(item.collections[0])}">目錄</a>` : ''}<span class="meta">${index + 1} / ${chapters.length}</span></span>
+        ${chapters[index + 1] ? link(chapters[index + 1], '下一章', 'next') : `<span class="chapter-link chapter-end next">${item.finished ? '完結灑花花！阿你還想看喔，自己寫！' : '救命喔寫文好難！等等我QAQ'}</span>`}
+    </nav>`;
+}
 
-    // 網頁類型要用網站自己的相對路徑載入（raw.githubusercontent 會以純文字回傳，無法互動）
-    function viewUrlFor(item) {
-        if (item.type === 'webpage') {
-            return item.path.split('/').map(encodeURIComponent).join('/');
-        }
-        return item.download_url;
-    }
+function relatedSection(item) {
+    const related = relatedTo(item);
+    const novels = related.filter(other => other.type === 'novel').slice(0, 4);
+    const others = related.filter(other => other.type === 'document').slice(0, 3);
+    const images = related.filter(other => other.type === 'image').slice(0, 4);
+    if (!novels.length && !others.length && !images.length) return '';
+    return `<aside class="related">
+        <h2>推薦閱讀</h2>
+        ${novels.length ? novelList(novels) : ''}
+        ${others.length ? linkList(others) : ''}
+        ${images.length ? imageGrid(images) : ''}
+    </aside>`;
+}
 
-    // --- 2. 檔案樹結構建構 (buildFileTree) ---
-    function buildFileTree(items) {
-        const tree = {};
+function renderImage(item) {
+    setPage(item.title, `
+        ${breadcrumb(item)}
+        <div class="page-head"><h1>${escapeHtml(item.title)}</h1><div class="page-actions">${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}</div></div>
+        <img class="full-image" src="${encodePath(item.path)}" alt="${escapeHtml(item.title)}">
+        <p class="description">${escapeHtml(item.description)}</p>
+        ${relatedSection(item)}`);
+}
 
-        items.forEach(item => {
-            const pathParts = item.path.split('/');
-            let currentLevel = tree;
+function renderOtherFile(item) {
+    setPage(item.title, `
+        ${breadcrumb(item)}
+        <h1>${escapeHtml(item.title)}</h1>
+        <p class="description">${escapeHtml(item.description)}</p>
+        <p><a href="${encodePath(item.path)}">開啟檔案</a></p>
+        ${relatedSection(item)}`);
+}
 
-            pathParts.forEach((part, index) => {
-                if (index === pathParts.length - 1) {
-                    currentLevel[part] = item;
-                } else {
-                    if (!currentLevel[part]) {
-                        currentLevel[part] = { _isFolder: true };
-                    }
-                    currentLevel = currentLevel[part];
-                }
-            });
-        });
-        return tree;
-    }
+// ---------- 閱讀頁 ----------
 
-    // --- 3. 渲染當前層級的檔案和資料夾 (renderCurrentLevel) ---
-    function renderCurrentLevel(treeToRender) {
-        fileListContainer.innerHTML = ''; // 清空現有列表
-
-        if (!treeToRender || Object.keys(treeToRender).filter(key => key !== '_isFolder').length === 0) {
-            fileListContainer.innerHTML = '<p>此資料夾沒有內容。</p>';
-            return;
-        }
-
-        const filteredKeys = Object.keys(treeToRender).filter(key => key !== '_isFolder');
-
-        const sortedKeys = filteredKeys.sort((a, b) => {
-            const aIsFolder = treeToRender[a]._isFolder;
-            const bIsFolder = treeToRender[b]._isFolder;
-            if (aIsFolder && !bIsFolder) return -1; // 資料夾在前
-            if (!aIsFolder && bIsFolder) return 1; // 檔案在後
-            return a.localeCompare(b); // 按名稱排序
-        });
-
-        for (const key of sortedKeys) {
-            const item = treeToRender[key];
-            const li = document.createElement('li');
-            li.className = 'file-list-item'; // 新增 CSS class
-
-            if (item && item._isFolder) {
-                const folderDiv = document.createElement('div');
-                folderDiv.className = 'folder-item';
-                folderDiv.innerHTML = `<span class="icon">📂</span> <span class="name">${key}</span>`; // 不顯示標籤
-                li.appendChild(folderDiv);
-
-                // 點擊資料夾進入下一層，並更新 URL Hash
-                folderDiv.addEventListener('click', () => {
-                    const newPathParts = [...currentPathParts, key];
-                    window.location.hash = '/' + newPathParts.map(encodeURIComponent).join('/');
-                    // navigateTo 函數會由 hashchange 事件觸發，因此這裡不再直接呼叫 navigateTo(newPathParts);
-                });
-            } else if (item) {
-                const fileDiv = document.createElement('div');
-                fileDiv.className = 'file-item';
-                const icon = iconFor(item);
-                fileDiv.innerHTML = `<span class="icon">${icon}</span> <span class="name">${key}</span>`; // 不顯示標籤
-                li.appendChild(fileDiv);
-
-                // 點擊檔案顯示檢視器，並更新 URL Hash
-                fileDiv.addEventListener('click', () => {
-                    // document.querySelectorAll('.file-item.active').forEach(el => el.classList.remove('active'));
-                    // fileDiv.classList.add('active'); // 由於 hashchange 會重新渲染，這裡先不直接加active
-                    // showViewer(item); // 由於 hashchange 會觸發，這裡先不直接呼叫 showViewer
-                    window.location.hash = '/' + item.path.split('/').map(encodeURIComponent).join('/');
-                });
-            } else {
-                console.warn(`在當前資料夾中發現無效項目: ${key}`);
-                continue;
-            }
-            fileListContainer.appendChild(li);
-        }
-    }
-
-    // --- 4. 渲染路徑導覽 (麵包屑) ---
-    function renderBreadcrumbs() {
-        fileTreePathContainer.innerHTML = ''; // 清空現有麵包屑
-
-        // 添加首頁按鈕
-        fileTreePathContainer.appendChild(homeButton);
-
-        let currentPath = '';
-        currentPathParts.forEach((part, index) => {
-            currentPath += (currentPath ? '/' : '') + part;
-
-            const separator = document.createElement('span');
-            separator.className = 'path-separator';
-            separator.textContent = ' / ';
-            fileTreePathContainer.appendChild(separator);
-
-            const pathSegmentButton = document.createElement('button');
-            pathSegmentButton.className = 'path-segment';
-            pathSegmentButton.textContent = part;
-            // 點擊麵包屑中的某一段，導航到該路徑，並更新 URL Hash
-            pathSegmentButton.addEventListener('click', () => {
-                const newPathParts = currentPathParts.slice(0, index + 1);
-                window.location.hash = '/' + newPathParts.map(encodeURIComponent).join('/');
-                // navigateTo 函數會由 hashchange 事件觸發
-            });
-            fileTreePathContainer.appendChild(pathSegmentButton);
-        });
-    }
-
-    // --- 5. 導航到指定路徑 (此函數現在由 handleUrlHash 或直接點擊元素觸發) ---
-    function navigateTo(pathArray) {
-        currentItem = null; // 導航時清除當前選中的項目
-        hideViewer(); // 導航時關閉檢視器
-        document.querySelectorAll('.file-item.active').forEach(el => el.classList.remove('active')); // 清除所有文件的高亮
-
-        currentPathParts = pathArray;
-        let tempTree = fileTreeData;
-
-        // 遍歷路徑以獲取正確的子樹
-        for (const part of currentPathParts) {
-            if (tempTree && tempTree[part]) {
-                tempTree = tempTree[part];
-            } else {
-                // 路徑無效，回到根目錄
-                console.warn(`無效的路徑片段: ${part}，導航回根目錄。`);
-                currentPathParts = [];
-                tempTree = fileTreeData;
-                // 如果是 Hash 導航失敗，也更新 Hash 為根目錄
-                if (window.location.hash !== '') {
-                    window.location.hash = ''; // 將 URL hash 清空
-                }
-                break;
-            }
-        }
-        currentDisplayTree = tempTree;
-        renderCurrentLevel(currentDisplayTree); // 渲染當前層級內容
-        renderBreadcrumbs(); // 更新麵包屑導覽
-        updateMainLayoutClass(); // 更新主佈局
-    }
-
-    // 首頁按鈕事件監聽器，現在會更新 URL Hash
-    homeButton.addEventListener('click', () => {
-        window.location.hash = ''; // 清空 Hash，導航到根目錄
+// Obsidian 的 [[連結]] 與 ![[圖片]]
+function convertWikiLinks(text) {
+    return text.replace(/(!?)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (all, embed, target, label) => {
+        const name = target.trim().split('/').pop();
+        const item = [...visibleItems(), ...items.filter(isIllustration)].find(i => i.title === name || i.path.split('/').pop() === name || i.path.split('/').pop() === name + '.md');
+        if (!item) return embed ? '' : escapeHtml(label || name); // 找不到的圖片直接略過
+        return embed && item.type === 'image'
+            ? `<img src="${encodePath(item.path)}" alt="${escapeHtml(label || name)}">`
+            : `<a href="${itemLink(item)}">${escapeHtml(label || name)}</a>`;
     });
+}
 
-
-    // --- 6. 標籤渲染與排序 (renderTags, updateTagOrder) ---
-    function renderTags() {
-        // 過濾掉被隱藏的 utils 項目，只顯示當前可見項目的標籤
-        const visibleItems = allItems.filter(item => !item.path.startsWith('utils/'));
-        const allTags = [...new Set(visibleItems.flatMap(item => item.tags))];
-        tagsContainer.innerHTML = '';
-
-        const currentActiveTags = Array.from(document.querySelectorAll('.tag.active')).map(tag => tag.textContent);
-
-        allTags.forEach(tag => {
-            const tagSpan = document.createElement('span');
-            tagSpan.className = 'tag';
-            tagSpan.textContent = tag;
-
-            if (currentActiveTags.includes(tag)) {
-                tagSpan.classList.add('active');
-            }
-
-            tagSpan.addEventListener('click', () => {
-                tagSpan.classList.toggle('active');
-                applyFilters();
-                updateTagOrder();
-            });
-            tagsContainer.appendChild(tagSpan);
-        });
-        updateTagOrder();
+// Obsidian 外掛的分欄標記不顯示；用空白公式畫的橫線（$$\frac{\ }{}$$）當成分隔線
+function cleanObsidian(text) {
+    return text
+        .replace(/^```start-multi-column\n[\s\S]*?^```[ \t]*$/gm, '')
+        .replace(/^(?:---|===) *(?:start-multi-column.*|column-break|end-column|end-multi-column)(?: *(?:---|===))? *$/gm, '')
+        .replace(/^\$\$([\s\S]*?)\$\$[ \t]*$/gm, (all, math) => math.replace(/\\frac|\\[ ,;:!]|[{}\s]/g, '') ? all : '\n---\n');
+}
+// 一般文章的段落只換行沒空行時，逐行各成一段；詩詞的短句維持整段內縮
+function splitProse(p) {
+    const lines = [[]];
+    for (const node of p.childNodes) {
+        if (node.nodeName === 'BR') lines.push([]);
+        else lines.at(-1).push(node);
     }
+    if (!lines.some(nodes => nodes.map(node => node.textContent).join('').trim().length > 50)) return;
+    p.replaceWith(...lines.filter(nodes => nodes.some(node => node.textContent.trim() || node.nodeType !== Node.TEXT_NODE)).map(nodes => {
+        const paragraph = document.createElement('p');
+        paragraph.append(...nodes);
+        return paragraph;
+    }));
+}
+function markdownToFragment(source, path) {
+    const body = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '');
+    const { text, notes } = takeNotes(convertWikiLinks(cleanObsidian(body)), note => marked.parseInline(note, { breaks: true, gfm: true }));
+    const template = document.createElement('template');
+    template.innerHTML = marked.parse(text, { breaks: true, gfm: true });
+    const fragment = template.content;
 
-    function updateTagOrder() {
-        const activeTags = [];
-        const inactiveTags = [];
-
-        tagsContainer.querySelectorAll('.tag').forEach(tagSpan => {
-            if (tagSpan.classList.contains('active')) {
-                activeTags.push(tagSpan);
-            } else {
-                inactiveTags.push(tagSpan);
-            }
+    fragment.querySelectorAll('p').forEach(splitProse);
+    fragment.querySelectorAll('p').forEach(p => {
+        if (!p.textContent.trim() && !p.querySelector('img')) return p.remove(); // 圖片找不到時會留下空段落
+        // 段落裡有換行的多半是詩詞，整段一起內縮
+        if (p.querySelector('br')) p.classList.add('verse');
+        // 作者自己打的段首空格去掉，避免縮排兩次
+        p.childNodes.forEach((node, i) => {
+            const startsLine = i === 0 || node.previousSibling.nodeName === 'BR';
+            if (startsLine && node.nodeType === Node.TEXT_NODE) node.data = node.data.replace(/^[\s\u3000]+/, '');
         });
+    });
+    // md 裡的相對圖片路徑是相對於 md 檔，不是相對於首頁
+    const base = new URL(encodePath(path), location.href.split('#')[0]);
+    fragment.querySelectorAll('img').forEach(img => {
+        const src = img.getAttribute('src');
+        if (!items.some(item => encodePath(item.path) === src)) img.src = new URL(src, base);
+    });
+    return { fragment, notes };
+}
 
-        tagsContainer.innerHTML = '';
-        activeTags.forEach(tagSpan => tagsContainer.appendChild(tagSpan));
-        inactiveTags.forEach(tagSpan => tagsContainer.appendChild(tagSpan));
+const isVertical = () => localStorage.getItem('writingMode') === 'vertical';
+const fontSize = () => Number(localStorage.getItem('fontSize')) || 20;
+// 閱讀模式只留文章；換章或重新整理都維持，關掉分頁就結束
+const isFocused = () => sessionStorage.getItem('focus') === 'on';
+const updateFocus = () => document.documentElement.classList.toggle('focus', isFocused() && Boolean(content.querySelector('.reader')));
+
+function applyReaderSettings() {
+    const reader = content.querySelector('.reader');
+    if (!reader) return;
+    reader.classList.toggle('vertical', isVertical());
+    reader.style.setProperty('--reader-size', fontSize() + 'px');
+    content.querySelector('[data-action="direction"]').textContent = isVertical() ? '改為橫排' : '改為直排';
+    // 沒有平仄可標的文章，逐字對照的開關不影響它
+    const tones = content.querySelector('[data-action="tones"]');
+    const showTones = !tones.hidden && localStorage.getItem('tones') === 'on';
+    reader.classList.toggle('show-tones', showTones);
+    tones.setAttribute('aria-pressed', String(showTones));
+    readerNotes?.refresh();
+    const margin = content.querySelector('[data-action="notes"]');
+    margin.hidden = !readerNotes?.hasRoom();
+    margin.setAttribute('aria-pressed', String(wantsMargin()));
+}
+
+// 改變排版前記住讀到哪一段，改完再捲回同一段
+function readingTop() {
+    return content.querySelector('.reader-tools').getBoundingClientRect().bottom;
+}
+// 正在讀的那一段
+function currentBlock(page) {
+    const edge = page.getBoundingClientRect();
+    return textBlocks(page).find(block => {
+        const rect = block.getBoundingClientRect();
+        return isVertical() ? rect.left < edge.right - 40 : rect.bottom > readingTop() + 10;
+    });
+}
+const textBlocks = page => [...page.children].filter(block => !block.matches('.inline-note, .margin-notes'));
+function scrollToBlock(page, block) {
+    if (isVertical()) {
+        page.scrollLeft += block.getBoundingClientRect().right - page.getBoundingClientRect().right + 32;
+        window.scrollTo(0, 0);
+    } else {
+        // 第一次捲動後工具列會吸到頂端、位置改變，所以再校正一次
+        for (let i = 0; i < 2; i++) window.scrollBy(0, block.getBoundingClientRect().top - readingTop() - 16);
     }
+}
+function keepPosition(change) {
+    const page = content.querySelector('.page');
+    const current = currentBlock(page);
+    const atStart = current === page.firstElementChild;
+    change();
+    if (!current || atStart) page.scrollLeft = 0;
+    else scrollToBlock(page, current);
+}
 
-    // --- 7. 搜尋與篩選邏輯 (applyFilters) ---
-    function applyFilters() {
-        const searchTerm = searchInput.value.toLowerCase();
-        const activeTags = Array.from(document.querySelectorAll('.tag.active')).map(tag => tag.textContent);
+// ---------- 繼續閱讀 ----------
 
-        const filteredItems = allItems.filter(item => {
-            // 首先過濾掉 utils 項目
-            if (item.path.startsWith('utils/')) return false;
+// 只存在讀者自己的瀏覽器。每部作品記一筆，最多三部
+const loadProgress = () => JSON.parse(localStorage.getItem('reading') || '[]');
+const saveProgress = list => localStorage.setItem('reading', JSON.stringify(list.slice(0, 3)));
+let resumeAt = null; // 從首頁按「繼續閱讀」進來時，要跳到的位置
+let progressTimer = 0;
 
-            const matchesSearch = item.name.toLowerCase().includes(searchTerm) ||
-                                  item.description.toLowerCase().includes(searchTerm) ||
-                                  item.tags.some(tag => tag.toLowerCase().includes(searchTerm));
+const workOf = item => item.series || item.path;
+const blockText = block => block.textContent.trim().slice(0, 24);
 
-            const matchesTags = activeTags.length === 0 || activeTags.every(tag => item.tags.includes(tag));
+function rememberPosition() {
+    const page = content.querySelector('.page');
+    const item = page && items.find(other => other.path === page.dataset.path);
+    if (item?.type !== 'novel') return;
+    const block = currentBlock(page);
+    if (!block || block === page.firstElementChild) return; // 剛打開還沒往下讀，不蓋掉上次的紀錄
+    const rect = page.getBoundingClientRect();
+    const percent = isVertical()
+        ? (page.clientWidth - page.scrollLeft) / page.scrollWidth
+        : (innerHeight - rect.top) / rect.height;
+    saveProgress([
+        { work: workOf(item), path: item.path, block: textBlocks(page).indexOf(block), text: blockText(block), percent: Math.min(100, Math.round(percent * 100)) },
+        ...loadProgress().filter(entry => entry.work !== workOf(item))
+    ]);
+}
+function watchPosition() {
+    clearTimeout(progressTimer);
+    progressTimer = setTimeout(rememberPosition, 400);
+}
 
-            return matchesSearch && matchesTags;
-        });
+function resumeReading(page, { block, text }) {
+    const blocks = textBlocks(page);
+    // 文章改過時段落會往前或往後移，先找開頭相同的那一段
+    const target = blocks[block] && blockText(blocks[block]) === text ? blocks[block] : blocks.find(other => blockText(other) === text) || blocks[block];
+    if (target) scrollToBlock(page, target);
+}
 
-        const filteredTree = buildFileTree(filteredItems); // 重新建立篩選後的樹
+// 首頁的「繼續閱讀」；讀完一章就接下一章，整部讀完就不再列出
+function resumeBox() {
+    const rows = loadProgress().map(entry => {
+        const item = visibleItems().find(other => other.path === entry.path);
+        if (!item) return '';
+        const done = entry.percent >= 98;
+        const next = done && item.series && visibleItems().find(other => other.series === item.series && other.chapter === item.chapter + 1);
+        if (done && !next) return '';
+        return `<li><a class="resume-link" href="${itemLink(next || item)}"${next ? '' : ` data-resume="${escapeHtml(entry.path)}"`}>${escapeHtml((next || item).title)}</a>
+            <span class="meta">${[next && '下一章', item.collections.length && escapeHtml(collectionNames(item))].filter(Boolean).join('・')}</span>
+            <button class="btn" data-action="forget" data-work="${escapeHtml(entry.work)}" aria-label="移除 ${escapeHtml(item.title)} 的閱讀紀錄">移除</button></li>`;
+    }).join('');
+    return rows && `<section class="box resume"><div class="heading-row"><h2>繼續閱讀</h2></div><ul>${rows}</ul></section>`;
+}
 
-        // 根據當前路徑找到在篩選後樹中的對應節點
-        let currentFilteredDisplayTree = filteredTree;
-        for (const part of currentPathParts) {
-            if (currentFilteredDisplayTree && currentFilteredDisplayTree[part]) {
-                currentFilteredDisplayTree = currentFilteredDisplayTree[part];
-            } else {
-                // 如果篩選後的樹中沒有當前路徑，則顯示空內容
-                currentFilteredDisplayTree = { _isFolder: true }; // 確保是個有效的空資料夾物件
-                break;
-            }
+// ---------- 複製名言與連結 ----------
+
+const BRUSH = '<svg class="brush" viewBox="0 0 24 24" aria-hidden="true"><use href="#brush"/></svg>';
+const SITE = 'https://fuscnthu.github.io/';
+const toast = document.getElementById('toast');
+let toastTimer = 0;
+function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+async function copyText(text, message) {
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast(message);
+        return true;
+    } catch (error) {
+        console.warn('複製失敗', error);
+        showToast('瀏覽器不讓網站複製，請改用網址列分享');
+    }
+}
+const MAX_QUOTE = 120; // 名言最多幾個字，免得整篇被一次複製走
+const quoteText = (text, title) => `「${text}」\n——《${title}》，浮言亂語`;
+
+// 選取的文字；平仄小字、註解編號不算
+function selectedQuote() {
+    const selection = getSelection();
+    const page = content.querySelector('.page');
+    if (!page || selection.isCollapsed || !selection.rangeCount) return '';
+    const range = selection.getRangeAt(0);
+    if (!page.contains(range.commonAncestorContainer)) return '';
+    const copy = document.createElement('div');
+    copy.append(range.cloneContents());
+    copy.querySelectorAll('.tone, .tone-remark, .tune-form, .note-ref, .inline-note, .margin-notes').forEach(node => node.remove());
+    copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    copy.querySelectorAll('p, h1, h2, h3, li, blockquote, header').forEach(block => block.append('\n'));
+    return copy.textContent.replace(/[ \t]*\n\s*/g, '\n').trim();
+}
+const quoteButton = document.getElementById('quote-button');
+function placeQuoteButton() {
+    const quote = selectedQuote();
+    quoteButton.hidden = !quote;
+    if (!quote) return;
+    const isLong = quote.replace(/\s/g, '').length > MAX_QUOTE;
+    quoteButton.disabled = isLong;
+    const label = isLong ? `名言最多 ${MAX_QUOTE} 字` : '抄下這句';
+    if (quoteButton.title !== label) {
+        quoteButton.title = label;
+        quoteButton.setAttribute('aria-label', label);
+        quoteButton.innerHTML = isLong ? label : BRUSH;
+    }
+    const rect = getSelection().getRangeAt(0).getBoundingClientRect();
+    const limit = (value, max) => Math.max(8, Math.min(value, max));
+    // 放在選取範圍下方，手機系統自己的選單通常在上方
+    quoteButton.style.left = limit(rect.left + rect.width / 2 - quoteButton.offsetWidth / 2, innerWidth - quoteButton.offsetWidth - 8) + 'px';
+    quoteButton.style.top = limit(rect.bottom + 10, innerHeight - quoteButton.offsetHeight - 8) + 'px';
+}
+
+// 工具列照實際寬度放按鈕：放得下幾個就放幾個，剩下的從最後面開始收進「更多」
+let toolsObserver;
+function setupTools(tools) {
+    const more = tools.querySelector('.more-button');
+    const list = tools.querySelector('.more-tools');
+    const where = tools.querySelector('.reader-where');
+    const buttons = [...tools.querySelectorAll(':scope > .btn:not(.more-button)')];
+    const fits = () => where.getBoundingClientRect().right <= tools.getBoundingClientRect().right - parseFloat(getComputedStyle(tools).paddingRight) + 1;
+    const fit = () => {
+        if (!tools.offsetWidth) return; // 閱讀模式時整列藏起來，量不到
+        const focused = document.activeElement;
+        more.hidden = true;
+        buttons.forEach(button => more.before(button));
+        const movable = buttons.filter(button => !button.hidden && !button.matches('a, [data-action="direction"]'));
+        while (!fits() && movable.length) {
+            more.hidden = false;
+            list.prepend(movable.pop());
         }
-        renderCurrentLevel(currentFilteredDisplayTree); // 渲染篩選後的當前層級內容
+        if (more.hidden) closeTools();
+        if (focused !== document.activeElement && tools.contains(focused)) focused.focus({ preventScroll: true });
+    };
+    toolsObserver?.disconnect();
+    toolsObserver = new ResizeObserver(fit);
+    [tools, ...buttons].forEach(element => toolsObserver.observe(element));
+    fit();
+}
 
-        if (currentItem && !filteredItems.some(item => item.path === currentItem.path)) {
-            hideViewer();
-        }
+async function renderReader(item, id) {
+    const response = await fetch(encodePath(item.path), { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`讀不到 ${item.path}`);
+    const { fragment, notes } = markdownToFragment(await response.text(), item.path);
+    if (id !== renderId) return;
+
+    markRhymes(fragment);
+    if (item.tune?.group === '曲') shrinkExtras(fragment);
+    // 正文自己就以標題開頭時，不再重複顯示篇名
+    if (fragment.firstElementChild?.tagName === 'H1' && !fragment.firstElementChild.textContent.trim()) fragment.firstElementChild.remove();
+    const hasOwnTitle = fragment.firstElementChild?.tagName === 'H1';
+    const meta = [
+        item.words && `${formatNumber(item.words)} 字`,
+        item.written ? `${item.written} 寫` : item.date && `${item.date} 收錄`
+    ].filter(Boolean).join('　');
+
+    setPage(item.title, `
+        ${breadcrumb(item)}
+        <div class="reader${item.type === 'novel' ? ' book' : ''}">
+            <div class="reader-tools">
+                ${contentsLink(item) ? `<a class="btn" href="${contentsLink(item)}">← 回目錄</a>` : ''}
+                <button class="btn" data-action="direction"></button>
+                <button class="btn" data-action="focus">閱讀模式</button>
+                <button class="btn" data-action="smaller" aria-label="縮小字級">字小</button>
+                <button class="btn" data-action="larger" aria-label="放大字級">字大</button>
+                <button class="btn" data-action="tones" hidden>逐字對照</button>
+                <button class="btn" data-action="notes" hidden>邊注</button>
+                ${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}
+                <button class="btn more-button" data-action="more" aria-expanded="false" aria-controls="more-tools" hidden>更多</button>
+                <div id="more-tools" class="more-tools"></div>
+                <div class="reader-where">
+                    <a class="reader-title" href="${contentsLink(item) || '#/'}" title="${escapeHtml(item.title)}（回目錄）">${escapeHtml(item.title)}</a>
+                    ${item.collections.length ? `<span class="reader-world">${item.collections.map(name => `<a href="${collectionLink(name)}">${escapeHtml(name)}</a>`).join('、')}</span>` : ''}
+                </div>
+            </div>
+            <div class="sheet"><article class="page" tabindex="0" aria-label="${escapeHtml(item.title)}">
+                <header>
+                    ${hasOwnTitle ? '' : `<h1>${escapeHtml(item.title)}</h1>`}
+                    ${meta ? `<p class="meta">${meta}</p>` : ''}
+                </header>
+            </article></div>
+        </div>
+        ${chapterNav(item)}
+        ${relatedSection(item)}`);
+    const page = content.querySelector('.page');
+    page.dataset.path = item.path;
+    const hasTones = item.poems !== undefined && applyTones(fragment, item.tune?.sheets);
+    page.append(fragment);
+    readerNotes = notes.length ? createNotes(notes, page, isVertical) : null;
+    content.querySelector('[data-action="tones"]').hidden = !hasTones;
+    page.addEventListener('wheel', event => {
+        // 直排時把上下滾動換成左右翻；翻到底就讓整頁繼續捲
+        if (!isVertical() || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        const step = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
+        const before = page.scrollLeft;
+        page.scrollLeft -= step;
+        if (page.scrollLeft !== before) event.preventDefault();
+    }, { passive: false });
+    page.addEventListener('scroll', watchPosition, { passive: true });
+    applyReaderSettings();
+    setupTools(content.querySelector('.reader-tools'));
+    const resume = resumeAt?.path === item.path ? resumeAt : null;
+    resumeAt = null;
+    const hits = findAt?.path === hideNumbers(item.path) ? findInPage(page, findAt) : [];
+    findAt = null;
+    if (hits.length) {
+        if (window.Highlight) CSS.highlights.set('hit', new Highlight(...hits));
+        scrollToBlock(page, hits[0]);
+        document.fonts.ready.then(() => { if (id === renderId) scrollToBlock(page, hits[0]); });
     }
-    searchInput.addEventListener('input', applyFilters);
+    if (resume) {
+        resumeReading(page, resume);
+        // 字型載入後排版會變，再對準一次
+        document.fonts.ready.then(() => { if (id === renderId) resumeReading(page, resume); });
+    }
+}
 
+// 內容寫在 自我介紹.md
+async function renderAbout(id) {
+    const file = '自我介紹.md';
+    const response = await fetch(encodePath(file), { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`讀不到 ${file}`);
+    const { fragment } = markdownToFragment(await response.text(), file);
+    if (id !== renderId) return;
+    setPage('自我介紹', `<article class="about">
+        <div class="lounger">
+            <p>${escapeHtml(AT_ABOUT)}</p>
+            <svg viewBox="-24 -37 40 38" aria-hidden="true"><path d="M4 -18L0 -1L-9 -11L-13 -1M4 -15L10 -9L12 -1"/><path class="foot" d="M0 -1L-7 -13L-18 -10"/><circle cx="4.500" cy="-25" r="7"/><path class="face" d="M3 -26.500v.1M-.5 -26.500v.1M3.500 -22.800Q1 -20.600 -1 -23.400"/><use href="#blossom" x="4" y="-37" width="9" height="9"/></svg>
+        </div>
+    </article>`);
+    content.querySelector('.about').append(fragment);
+}
 
-    // --- 8. 右側檢視器功能 (showViewer, hideViewer, togglePin, updatePinButtonState) ---
-    async function showViewer(item) {
-        currentItem = item;
-        viewerTitle.textContent = item.name;
-        viewerContent.innerHTML = ''; // 清空之前的內容
+// ---------- 換頁 ----------
 
-        let contentElement; // 用於存放最終要顯示的 DOM 元素
+function readHash() {
+    try {
+        return decodeURIComponent(location.hash.replace(/^#\/?/, '')).replace(/\/+$/, '');
+    } catch (error) {
+        return '';
+    }
+}
 
-        // 我們將不再直接緩存最終的 HTML 字符串，而是始終處理 Markdown 以正確應用 CSS 類別和移除 Frontmatter
-        // 對於非 Markdown 文件，可以直接緩存最終 HTML 字符串
+// 搬過家的檔案，舊連結轉到新位置
+const MOVED = {
+    '原創角色/楊廣/楊廣設定.md': '設定/地獄Co.,Ltd/楊廣設定.md'
+};
 
+// 改過名的資料夾與故事集，舊連結轉到新名稱
+const RENAMED = { 我的詩詞: '一二三詩詞曲', 搞事曲兒: '一二三詩詞曲', 詩詞曲: '一二三詩詞曲', 楊杲: '如果大隨天子' };
+const renamed = path => path.replace(/^(小說|故事集)\/(?:\d+-)?([^/]+)(?=\/|$)/, (all, root, name) => Object.hasOwn(RENAMED, name) ? `${root}/${RENAMED[name]}` : all);
+
+async function route() {
+    const id = ++renderId;
+    window.CSS?.highlights?.delete('hit');
+    currentPath = readHash();
+    if (MOVED[currentPath]) return location.replace('#/' + encodePath(MOVED[currentPath]));
+    if (renamed(currentPath) !== currentPath) return location.replace('#/' + encodePath(renamed(currentPath)));
+    // 網址不含編號，這裡換回實際路徑；帶編號的舊連結也能開
+    const wanted = hideNumbers(currentPath);
+    const target = items.find(i => i.path === currentPath) || items.find(i => hideNumbers(i.path) === wanted);
+    if (target) {
+        currentPath = target.path;
+        history.replaceState(null, '', itemLink(target));
+    }
+    document.body.classList.toggle('at-home', !currentPath);
+    closeMenu();
+    renderSidebar();
+    window.scrollTo(0, 0);
+
+    const item = target;
+    const folder = hideNumbers(currentPath + '/');
+    const inFolder = visibleItems().filter(i => hideNumbers(i.path).startsWith(folder));
+    if (!currentPath) renderHome();
+    else if (currentPath.startsWith('搜尋/')) await renderSearch(currentPath.slice(3), id);
+    else if (currentPath.startsWith('故事集/')) renderCollection(currentPath.slice(4));
+    else if (currentPath === '圖庫') renderListing('圖庫', ofType('image'), '還沒有圖片。');
+    else if (currentPath === '小說') renderAllNovels();
+    else if (currentPath === '自我介紹') await renderAbout(id).catch(error => {
+        console.error(error);
+        if (id === renderId) setPage('自我介紹', '<h1>自我介紹</h1><p>這頁暫時讀不到，請重新整理再試一次。</p>');
+    });
+    else if (currentPath === '設定' && isPeeking()) setPage('設定', `<h1>設定</h1>${settingsTree(ofType('document'))}`);
+    else if (currentPath === PEOPLE_PAGE && isPeeking()) renderPeople();
+    else if (currentPath === PEOPLE_PAGE || currentPath === '設定' && !isPeeking() || item && isHidden(item)) setPage('設定', `<h1>這裡藏著設定</h1><p>確定要看嗎？</p>${peekButton()}`);
+    else if (item?.type === 'webpage') location.replace(encodePath(item.path));
+    else if (item?.type === 'image') renderImage(item);
+    else if (item && /\.(md|txt)$/i.test(item.path)) {
         try {
-            if (item.type === 'webpage') { // 互動網頁（例如：君王擂台），直接嵌在檢視器裡玩
-                contentElement = document.createElement('iframe');
-                contentElement.src = viewUrlFor(item);
-                contentElement.className = 'webpage-frame';
-                contentElement.setAttribute('title', item.name);
-                contentElement.frameBorder = '0';
-                // 互動內容每次都要載入最新狀態，不做快取
-
-            } else if (item.type === 'document' && item.name.toLowerCase().endsWith('.md')) { // 處理 Markdown 文件
-                const response = await fetch(item.download_url); // 使用 download_url
-                if (!response.ok) throw new Error(`無法獲取內容: ${response.statusText}`);
-                let rawContent = await response.text();
-
-                let markdownContent = rawContent;
-                let cssClassesToAdd = [];
-
-                // Regex 查找 YAML Frontmatter
-                const frontmatterRegex = /^---\s*([\s\S]*?)\s*---\s*([\s\S]*)$/;
-                const match = rawContent.match(frontmatterRegex);
-
-                if (match) {
-                    const frontmatterString = match[1]; // Frontmatter 內容
-                    markdownContent = match[2].trim(); // 移除 Frontmatter 的 Markdown 內容
-
-                    // 解析 Frontmatter 中的 cssclasses
-                    const lines = frontmatterString.split('\n');
-                    for (const line of lines) {
-                        const trimmedLine = line.trim();
-                        if (trimmedLine.startsWith('cssclasses:')) {
-                            const classesPart = trimmedLine.split('cssclasses:')[1].trim();
-                            if (classesPart.startsWith('-')) { // 列表格式: - class1, - class2
-                                // 修正後的正則表達式，用於匹配列表項
-                                const classListMatches = classesPart.matchAll(/-\s*([^\s-]+)/g);
-                                for (const m of classListMatches) {
-                                    cssClassesToAdd.push(m[1]);
-                                }
-                            } else { // 單行格式: cssclasses: class1 class2
-                                cssClassesToAdd = classesPart.split(' ').map(c => c.trim()).filter(c => c.length > 0);
-                            }
-                            break;
-                        }
-                    }
-                }
-
-                contentElement = document.createElement('div');
-                contentElement.classList.add('markdown-body');
-                cssClassesToAdd.forEach(cls => contentElement.classList.add(cls));
-
-                // 檢查 marked.parse 是否存在，並處理可能為空的內容
-                if (typeof marked === 'undefined' || !marked.parse) {
-                    console.error('Marked.js 庫未載入或不完整。無法解析 Markdown。');
-                    contentElement.innerHTML = `<p style="color: red;">Marked.js 庫未載入，無法顯示 Markdown 內容。請檢查您的網路或 Marked CDN 連結。</p>`;
-                } else if (!markdownContent) {
-                     console.warn('Markdown 內容為空或無法獲取。');
-                     contentElement.innerHTML = `<p style="color: red;">無法獲取 Markdown 內容或內容為空。</p>`;
-                }
-                else {
-                    contentElement.innerHTML = marked.parse(markdownContent); // 渲染移除 Frontmatter 的 Markdown
-                }
-                cacheManager.set(item.path, contentElement.outerHTML); // 緩存最終的 HTML 字符串
-
-            } else if (item.type === 'document' && item.name.toLowerCase().endsWith('.docx')) {
-                contentElement = document.createElement('div');
-                contentElement.innerHTML = `
-                    <p style="text-align: center;">此為 Word 文件，無法直接預覽。</p>
-                    <a href="${item.download_url}" class="download-link" download="${item.name}">點此下載 ${item.name}</a>
-                `;
-                cacheManager.set(item.path, contentElement.outerHTML);
-
-            } else if (item.type === 'document' && item.name.toLowerCase().endsWith('.pdf')) {
-                contentElement = document.createElement('iframe');
-                contentElement.src = `https://docs.google.com/gview?url=${encodeURIComponent(item.download_url)}&embedded=true`; // 使用 download_url
-                contentElement.frameBorder = "0";
-                contentElement.width = "100%"; // 確保寬度佔滿
-                contentElement.height = "600px"; // 確保高度
-                cacheManager.set(item.path, contentElement.outerHTML);
-
-            } else if (item.type === 'image') {
-                contentElement = document.createElement('img');
-                contentElement.src = item.download_url; // 使用 download_url
-                contentElement.alt = item.name;
-
-                // 檢查是否有描述並顯示
-                if (item.description && item.description !== `沒有描述 - ${item.path}`) {
-                    const descriptionElement = document.createElement('div');
-                    descriptionElement.className = 'image-description'; // 添加一個 class 以便樣式化
-                    viewerContent.appendChild(contentElement); // 先添加圖片
-                    viewerContent.appendChild(descriptionElement); // 再添加描述
-                    descriptionElement.textContent = item.description;
-                    cacheManager.set(item.path, viewerContent.innerHTML); // 緩存整個內容
-                    updatePinButtonState();
-                    viewerNewTabButton.href = item.download_url;
-                    rightPanelViewer.classList.add('active');
-                    updateMainLayoutClass();
-                    return; // 提前返回，因為已經手動添加了 contentElement
-                }
-                cacheManager.set(item.path, contentElement.outerHTML);
-
-            } else if (item.type === 'document') { // 其他文檔類型 (非 md, docx, pdf)
-                contentElement = document.createElement('div');
-                contentElement.innerHTML = `
-                    <p style="text-align: center;">檔案類型 ${item.name.toLowerCase().split('.').pop()} 不支援直接預覽。</p>
-                    <a href="${item.download_url}" class="download-link" download="${item.name}">點此下載 ${item.name}</a>
-                `;
-                cacheManager.set(item.path, contentElement.outerHTML);
-
-            } else { // 無法預覽的類型
-                contentElement = document.createElement('p');
-                contentElement.textContent = `檔案類型 "${item.type}" 或副檔名無法預覽。`;
-                cacheManager.set(item.path, contentElement.outerHTML);
-            }
-
+            await renderReader(item, id);
         } catch (error) {
-            console.error('預覽內容載入失敗:', error);
-            contentElement = document.createElement('p');
-            contentElement.style.color = 'red';
-            contentElement.textContent = `載入預覽內容失敗：${error.message}。請確認 ${item.path} 存在。`;
-            // 如果載入失敗，不將錯誤頁面緩存為有效內容
-            cacheManager.set(item.path, contentElement.outerHTML, false);
-        }
-
-        if (contentElement) {
-            viewerContent.appendChild(contentElement);
-        }
-
-        // 始終設置「在新分頁開啟」按鈕的 href
-        viewerNewTabButton.href = viewUrlFor(item);
-
-
-        updatePinButtonState(); // 更新釘選按鈕狀態
-        rightPanelViewer.classList.add('active'); // 顯示右側檢視器
-        updateMainLayoutClass(); // 更新主佈局（會導致 contentDisplayArea 隱藏）
-    }
-
-    function hideViewer() {
-        rightPanelViewer.classList.remove('active');
-        currentItem = null; // 清除當前選中的項目
-        viewerContent.innerHTML = '';
-        document.querySelectorAll('.file-item.active').forEach(el => el.classList.remove('active'));
-        updateMainLayoutClass(); // 更新主佈局（會導致 contentDisplayArea 顯示或 sidebar 擴展）
-    }
-
-    viewerCloseButton.addEventListener('click', hideViewer);
-
-    viewerPinButton.addEventListener('click', togglePin);
-
-    function togglePin() {
-        if (!currentItem) return;
-
-        const isPinned = pinnedItems.some(p => p.path === currentItem.path);
-        if (isPinned) {
-            pinnedItems = pinnedItems.filter(p => p.path !== currentItem.path);
-        } else {
-            // 檢查是否已存在，避免重複釘選
-            if (!isPinned) {
-                pinnedItems.push(currentItem);
-            }
-        }
-
-        localStorage.setItem('pinnedItems', JSON.stringify(pinnedItems));
-        updatePinButtonState(); // 更新釘選按鈕顯示狀態
-        renderPinnedItems(); // 更新釘選面板
-    }
-
-    function updatePinButtonState() {
-        if (currentItem) {
-            const isPinned = pinnedItems.some(p => p.path === currentItem.path);
-            viewerPinButton.textContent = isPinned ? '★ 已釘選' : '★ 釘選';
-            viewerPinButton.classList.toggle('pinned', isPinned); // 動態添加/移除 'pinned' 類別
-        } else {
-            viewerPinButton.textContent = '★ 釘選'; // 沒有選中項目時顯示預設狀態
-            viewerPinButton.classList.remove('pinned');
+            console.error(error);
+            if (id === renderId) setPage(item.title, `<h1>${escapeHtml(item.title)}</h1><p>這篇暫時讀不到，請重新整理再試一次。</p>`);
         }
     }
+    else if (item) renderOtherFile(item);
+    else if (currentPath.startsWith('小說/') && inFolder.length) location.replace(contentsLink(inFolder[0]));
+    else if (inFolder.length) renderListing(currentPath.split('/').pop(), inFolder, '');
+    else setPage('找不到頁面', '<h1>找不到這一頁</h1><p>它可能搬家或改名了。可以<a href="#/">回首頁</a>，或擲一次幸運骰子。</p>');
+}
 
-    // --- 9. 釘選面板功能 ---
-    function renderPinnedItems() {
-        pinnedItemsList.innerHTML = ''; // 清空列表
+// 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
+function rollDice() {
+    const target = pickRandom([...ofType('novel'), ...ofType('document')].filter(item => item.path !== currentPath));
+    if (!target) return;
+    const die = document.querySelector('.die');
+    die.textContent = pickRandom([...'⚀⚁⚂⚃⚄⚅']);
+    die.classList.remove('rolling');
+    void die.offsetWidth; // 讓動畫每次都重新開始
+    die.classList.add('rolling');
+    setTimeout(() => { location.href = itemLink(target); }, 350);
+}
 
-        if (pinnedItems.length === 0) {
-            noPinnedItemsMessage.style.display = 'block';
-            pinnedItemsPanel.classList.remove('has-items');
-            return;
-        }
+function closeMenu() {
+    sidebar.classList.remove('open');
+    updateMenuButton();
+}
 
-        noPinnedItemsMessage.style.display = 'none';
-        pinnedItemsPanel.classList.add('has-items');
+function updateThemeButton() {
+    themeButton.textContent = document.documentElement.dataset.theme === 'dark' ? '淺色' : '深色';
+}
 
-        pinnedItems.forEach(item => {
-            const li = document.createElement('li');
-            li.className = 'pinned-item';
-            const icon = iconFor(item);
-            li.innerHTML = `
-                <span class="pinned-item-info">
-                    <span class="icon">${icon}</span>
-                    <span class="name">${item.name}</span>
-                </span>
-                <button class="pinned-item-remove" data-path="${item.path}">&times;</button>
-            `;
+// ---------- 操作 ----------
 
-            // 點擊項目打開檢視器
-            li.querySelector('.pinned-item-info').addEventListener('click', () => {
-                showViewer(item);
-            });
-
-            // 點擊移除按鈕
-            li.querySelector('.pinned-item-remove').addEventListener('click', (event) => {
-                event.stopPropagation(); // 防止觸發父元素的點擊事件
-                pinnedItems = pinnedItems.filter(p => p.path !== item.path);
-                localStorage.setItem('pinnedItems', JSON.stringify(pinnedItems));
-                renderPinnedItems(); // 重新渲染釘選面板
-                updatePinButtonState(); // 更新檢視器中的釘選按鈕狀態
-                // 如果當前在檢視器中顯示的正是被取消釘選的項目，則清除 currentItem 並更新佈局
-                if (currentItem && currentItem.path === item.path) {
-                    currentItem = null;
-                    updateMainLayoutClass();
-                }
-            });
-
-            pinnedItemsList.appendChild(li);
+const actions = {
+    dice: rollDice,
+    peek: togglePeek,
+    share: () => copyText(SITE + items.find(item => item.path === currentPath).share, '已複製連結'),
+    async copyQuote(button) {
+        if (!await copyText(quoteText(button.parentElement.firstElementChild.textContent, button.dataset.title), '抄好了')) return;
+        button.classList.add('done');
+        setTimeout(() => button.classList.remove('done'), 1500);
+    },
+    forget(button) {
+        saveProgress(loadProgress().filter(entry => entry.work !== button.dataset.work));
+        content.querySelector('.resume').outerHTML = resumeBox();
+    },
+    direction() {
+        keepPosition(() => {
+            localStorage.setItem('writingMode', isVertical() ? 'horizontal' : 'vertical');
+            applyReaderSettings();
         });
+    },
+    tones: () => keepPosition(() => {
+        localStorage.setItem('tones', localStorage.getItem('tones') === 'on' ? 'off' : 'on');
+        applyReaderSettings();
+    }),
+    notes: () => keepPosition(() => {
+        localStorage.setItem('sideNotes', wantsMargin() ? 'off' : 'on');
+        applyReaderSettings();
+    }),
+    more(button) {
+        const open = content.querySelector('.reader-tools').classList.toggle('open');
+        button.setAttribute('aria-expanded', String(open));
+    },
+    smaller: () => changeFontSize(-2),
+    larger: () => changeFontSize(2),
+    focus() {
+        keepPosition(() => {
+            sessionStorage.setItem('focus', isFocused() ? 'off' : 'on');
+            updateFocus();
+            applyReaderSettings();
+        });
+        (isFocused() ? content.querySelector('.page') : content.querySelector('[data-action="focus"]')).focus({ preventScroll: true });
     }
+};
 
+function closeTools() {
+    content.querySelector('.reader-tools')?.classList.remove('open');
+    content.querySelector('[data-action="more"]')?.setAttribute('aria-expanded', 'false');
+}
 
-    // --- 10. 主佈局更新邏輯 ---
-    function updateMainLayoutClass() {
-        // 標題欄始終置中且寬度為 80%
-        document.body.classList.add('header-centered-80');
+function changeFontSize(step) {
+    keepPosition(() => {
+        localStorage.setItem('fontSize', Math.min(32, Math.max(14, fontSize() + step)));
+        applyReaderSettings();
+    });
+}
 
-        if (currentItem === null) { // 沒有選中的檔案 (檢視器已關閉)
-            document.body.classList.add('sidebar-expanded');
-            document.body.classList.add('content-centered-80'); // 內容區（controls, sidebar）置中並佔80%寬
-            contentDisplayArea.style.display = 'none'; // 隱藏佔位內容區
-            document.body.classList.remove('viewer-active-layout'); // 移除選中後的佈局類別
-            document.body.classList.remove('viewer-active');
-        } else { // 有選中的檔案
-            document.body.classList.remove('sidebar-expanded');
-            document.body.classList.remove('content-centered-80'); // 移除置中類別
-            if (rightPanelViewer.classList.contains('active')) {
-                document.body.classList.add('viewer-active-layout'); // 選中且檢視器開啟時的佈局
-                contentDisplayArea.style.display = 'none'; // 隱藏佔位內容區
-                document.body.classList.add('viewer-active');
-            } else { // 有選中檔案但檢視器未開啟 (可能剛關閉或尚未完全顯示)
-                document.body.classList.remove('viewer-active-layout'); // 移除檢視器開啟時的佈局
-                contentDisplayArea.style.display = 'flex'; // 顯示佔位內容區
-                document.body.classList.remove('viewer-active');
-            }
-        }
-    }
-
-
-    // --- 11. 網站啟動 ---
-    initializeData();
+document.addEventListener('click', event => {
+    const resume = event.target.closest('[data-resume]');
+    const hit = event.target.closest('[data-find]');
+    if (hit && !event.ctrlKey && !event.metaKey && !event.shiftKey) findAt = { path: decodeURIComponent(hit.hash.slice(2)), line: hit.dataset.find, words: hit.dataset.words.split(' ') };
+    if (resume) resumeAt = loadProgress().find(entry => entry.path === resume.dataset.resume);
+    const button = event.target.closest('[data-action]');
+    if (button) actions[button.dataset.action](button);
+    // 「更多」裡會離開目前畫面的，按完就收起來；點其他地方也收
+    if (!event.target.closest('.reader-tools') || button?.matches('[data-action="focus"], [data-action="share"]')) closeTools();
 });
+// 手機沒有游標：第一下先看簡介，第二下才進去
+let touched = false;
+document.addEventListener('pointerdown', event => { touched = event.pointerType === 'touch'; });
+document.addEventListener('click', event => {
+    const volume = event.target.closest('.volume');
+    const isPreview = touched && event.detail && volume?.querySelector('.volume-page') && !volume.classList.contains('open');
+    document.querySelectorAll('.volume.open').forEach(other => other.classList.toggle('open', other === volume));
+    if (!isPreview) return;
+    event.preventDefault();
+    volume.classList.add('open');
+});
+addEventListener('scroll', watchPosition, { passive: true });
+document.addEventListener('selectionchange', placeQuoteButton);
+quoteButton.addEventListener('pointerdown', event => event.preventDefault()); // 按下時不要取消選取
+quoteButton.addEventListener('click', () => {
+    copyText(quoteText(selectedQuote(), items.find(item => item.path === currentPath).title), '抄好了');
+    getSelection().removeAllRanges();
+});
+// 文章和圖不能直接複製，要用筆的按鈕或「複製連結」分享。只是提醒，擋不住會看原始檔的人
+const inWork = target => (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest?.('#content');
+function blockCopy(event) {
+    if (event.target.closest?.('input, textarea') || !inWork(getSelection().anchorNode || event.target)) return;
+    event.preventDefault();
+    showToast(content.querySelector('.page') ? '想分享的話，選一句按筆的按鈕，或按「複製連結」' : '這裡不能直接複製');
+}
+document.addEventListener('copy', blockCopy);
+document.addEventListener('cut', blockCopy);
+document.addEventListener('contextmenu', event => {
+    if (!inWork(event.target)) return;
+    // 文字連結的選單照常。手機長按要留給選取文字，複製由上面擋
+    if (event.target.closest('img') || event.pointerType !== 'touch' && !event.target.closest('a, button, input')) event.preventDefault();
+});
+document.addEventListener('dragstart', event => {
+    const link = event.target.closest?.('a');
+    if (inWork(event.target) && (!link || link.querySelector('img'))) event.preventDefault();
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && content.querySelector('.reader-tools.open')) {
+        closeTools();
+        return content.querySelector('[data-action="more"]').focus();
+    }
+    if (event.key === 'Escape' && document.documentElement.classList.contains('focus')) actions.focus();
+});
+// details 的 toggle 事件不會往上傳，要在捕獲階段聽
+document.addEventListener('toggle', event => {
+    const key = event.target.dataset.section;
+    if (!key) return;
+    event.target.firstElementChild.title = foldTitle(event.target.open);
+    const others = closedSections().filter(other => other !== key);
+    localStorage.setItem('closedSections', JSON.stringify(event.target.open ? others : [...others, key]));
+    // 同一區可能同時出現在左欄和頁面上
+    document.querySelectorAll('details[data-section]').forEach(other => {
+        if (other.dataset.section === key && other.open !== event.target.open) other.open = event.target.open;
+    });
+}, true);
+document.getElementById('dice-button').addEventListener('click', rollDice);
+// 手機的「選單」是暫時打開；電腦上左欄旁邊的圖示把左欄收起來，並記住
+function updateMenuButton() {
+    const root = document.documentElement;
+    menuButton.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+    const open = !root.classList.contains('no-sidebar');
+    sidebarToggle.setAttribute('aria-expanded', String(open));
+    sidebarToggle.title = open ? '收起左欄' : '展開左欄';
+    sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
+}
+menuButton.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    updateMenuButton();
+});
+sidebarToggle.addEventListener('click', () => {
+    const toggle = () => {
+        const closed = document.documentElement.classList.toggle('no-sidebar');
+        localStorage.setItem('sidebar', closed ? 'closed' : 'open');
+        applyReaderSettings();
+    };
+    if (content.querySelector('.reader')) keepPosition(toggle);
+    else toggle();
+    updateMenuButton();
+});
+updateMenuButton();
+themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    updateThemeButton();
+    paintPlum();
+});
+document.getElementById('search-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const query = searchInput.value.trim();
+    if (query) location.hash = '#/' + encodeURIComponent('搜尋') + '/' + encodeURIComponent(query);
+});
+
+localStorage.removeItem('pinnedItems'); // 釘選功能已拿掉，清掉以前存的紀錄
+updateThemeButton();
+plantGarden();
+try {
+    [items, blurbs, picks] = await Promise.all([loadItems(), loadBlurbs(), loadPicks()]);
+    window.addEventListener('hashchange', route);
+    await route();
+    callStickman();
+} catch (error) {
+    console.error(error);
+    setPage('', '<h1>網站資料載入失敗</h1><p>請重新整理再試一次。</p>');
+}

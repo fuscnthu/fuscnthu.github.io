@@ -3,70 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>好好的資料庫</title>
-    <link rel="stylesheet" href="style.css?v=2">
-    </head>
+    <title>浮言亂語</title>
+    <meta name="description" content="小說、詩詞與各種咚咚，擲一次骰子隨機讀一篇。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="浮言亂語">
+    <meta property="og:title" content="浮言亂語">
+    <meta property="og:description" content="小說、詩詞與各種咚咚，擲一次骰子隨機讀一篇。">
+    <meta property="og:url" content="https://fuscnthu.github.io/">
+    <meta property="og:image" content="https://fuscnthu.github.io/s/plum.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+        // 在畫面出現前就套用深淺色，避免閃一下
+        (function () {
+            var saved = localStorage.getItem('theme');
+            var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            document.documentElement.classList.toggle('no-sidebar', localStorage.getItem('sidebar') === 'closed');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap">
+    <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
+    <link rel="stylesheet" href="style.css?v=67">
+</head>
 <body>
-
-    <div id="pinned-items-panel">
-        <h3>釘選項目</h3>
-        <ul id="pinned-items-list">
-            </ul>
-        <p id="no-pinned-items" style="text-align: center; color: var(--primary-color); font-size: 0.9em; display: none;">目前沒有釘選項目。</p>
-    </div>
-
-    <header>
-        <div class="header-content">
-            <h1>檔案小角落</h1>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="blossom" viewBox="-50 -50 100 100">
+            <g class="g-petal"><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(0)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(72)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(144)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(216)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(288)"/></g>
+            <circle class="g-heart" r="6"/><g class="g-heart"><circle cx="0" cy="-15" r="2" transform="rotate(0)"/><circle cx="0" cy="-15" r="2" transform="rotate(40)"/><circle cx="0" cy="-15" r="2" transform="rotate(80)"/><circle cx="0" cy="-15" r="2" transform="rotate(120)"/><circle cx="0" cy="-15" r="2" transform="rotate(160)"/><circle cx="0" cy="-15" r="2" transform="rotate(200)"/><circle cx="0" cy="-15" r="2" transform="rotate(240)"/><circle cx="0" cy="-15" r="2" transform="rotate(280)"/><circle cx="0" cy="-15" r="2" transform="rotate(320)"/></g>
+        </symbol>
+        <symbol id="fold" viewBox="0 0 16 20"><path d="M8 4L3 10L8 16M13 3V17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="brush" viewBox="0 0 24 24">
+            <path d="M20.500 3.500L11.500 12.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>
+            <path d="M12.800 14.300L9.700 11.200C6.600 12 5.600 14.800 5.200 16.800C5 18 4.300 19 3 19.800C7 20.900 12 19.200 12.800 14.300Z" fill="currentColor"/>
+            <path class="ink" d="M11.500 21.200C14.500 20 17.500 22.200 21 20.600" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/>
+        </symbol>
+    </svg>
+    <header class="topbar">
+        <button id="menu-button" class="btn menu-button" aria-expanded="false" aria-controls="sidebar">選單</button>
+        <a class="brand" href="#/">浮言亂語</a>
+        <form id="search-form" class="search" role="search">
+            <input type="search" id="search-input" placeholder="搜尋篇名、內文、人物" aria-label="搜尋">
+            <button class="btn">搜尋</button>
+        </form>
+        <div class="topbar-actions">
+            <button id="dice-button" class="btn dice-button" title="隨機帶你去讀一篇"><span class="die" aria-hidden="true">⚄</span><span class="dice-label">幸運骰子</span></button>
+            <button id="petals-button" class="btn petals-button" aria-label="飄花瓣"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#blossom" x="-50" y="-50" width="100" height="100"/></svg><span class="petals-label">花瓣</span></button>
+            <button id="theme-button" class="btn"></button>
         </div>
     </header>
 
-    <main class="container">
-        <section id="controls-section" class="controls-section">
-            <div class="search-bar">
-                <input type="text" id="searchInput" placeholder="用關鍵字搜尋...">
-            </div>
-            <div id="tags-container" class="tags-container">
-                </div>
-        </section>
-
-        <hr>
-
-        <div class="main-layout">
-            <aside id="sidebar" class="sidebar">
-                <h3>檔案瀏覽</h3>
-                <p id="loading-message" style="text-align: center; color: var(--primary-color);">載入中...</p>
-                
-                <div id="file-tree-path" class="file-tree-path">
-                    <button id="home-button" class="path-segment">🏠 首頁</button>
-                </div>
-                <div id="file-list" class="file-list">
-                    </div>
-            </aside>
-
-            <section id="content-display-area" class="content-display-area">
-                
-            </section>
-        </div>
-    </main>
-
-    <div id="right-panel-viewer" class="right-panel-viewer">
-        <div id="viewer-header" class="viewer-header">
-            <h3 id="viewer-title"></h3>
-            <div class="viewer-actions">
-                <a id="viewer-new-tab-button" class="new-tab-button" href="#" target="_blank" title="在新分頁開啟">↗️</a>
-                <button id="viewer-pin-button" title="釘選/取消釘選">★ 釘選</button>
-                <button id="viewer-close-button" class="close-button" title="關閉檢視器">&times;</button>
-            </div>
-        </div>
-        <div id="viewer-content" class="viewer-content">
-            </div>
+    <div class="layout">
+        <button id="sidebar-toggle" class="sidebar-toggle" aria-controls="sidebar"><svg viewBox="0 0 16 20" aria-hidden="true"><use href="#fold"/></svg></button>
+        <nav id="sidebar" class="sidebar" aria-label="網站導覽"></nav>
+        <main id="content" class="content" tabindex="-1"><p>載入中……</p></main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/lib/marked.umd.js"></script>
-    <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <script type="module" src="script.js?v=2"></script>
-    
+    <button id="leave-focus" class="btn leave-focus" data-action="focus" title="也可以按 Esc">✕ 離開閱讀模式</button>
+
+    <button id="quote-button" class="btn quote-button" hidden></button>
+    <div id="toast" class="toast" role="status"></div>
+
+    <footer class="footer">
+        <div class="footer-links"><a href="#/%E5%9C%96%E5%BA%AB">圖庫</a><a href="#/%E8%87%AA%E6%88%91%E4%BB%8B%E7%B4%B9" data-about hidden>自我介紹</a><button class="link-button" data-stickman></button></div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+    <script type="module" src="script.js?v=78"></script>
 </body>
 </html>

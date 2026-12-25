@@ -1,0 +1,417 @@
+// 頁尾坐船賞花的火柴人：在船上蹦蹦跳跳，偶爾下水游泳，點他會說話，第三次就帶人去自我介紹
+import { LINES } from './stickman-lines.js?v=4';
+
+const ABOUT = '#/' + encodeURIComponent('自我介紹');
+const LEG = 9.7;        // 每節腿的長度
+const FLOOR = 8;        // 船艙底的高度（往下是正的），站著時腳踩在這裡
+const SEAT = -9.5;      // 坐在座位上時屁股的高度
+const WATER = 6;        // 游泳時水面的高度
+const BOW = [64, -15.5];  // 船頭尖端，爬上船時抓這裡
+const HOP = .55;        // 跳一下幾秒
+const LAST_WAIT = 5500; // 第三句留多久給人讀，再跳到自我介紹
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const isOut = () => localStorage.getItem('stickman') !== 'off';
+// 在自我介紹頁時他跑去右上角翹腳坐著（畫在 script.js 的 renderAbout），船是空的
+const isAboard = () => isOut() && location.hash !== ABOUT;
+
+// 先畫船艙和座位，再畫人，最後畫船身：船舷會遮住小腿和腳，人才像在船裡面。
+// 下水時人改放到 .overboard，畫在船的前面；水面以下的部分另外用淡淡的影子畫
+const boat = document.createElement('div');
+boat.className = 'boat';
+boat.innerHTML = `
+    <button class="boat-body" aria-label="坐船的火柴人，點他說話">
+        <svg viewBox="-66 -78 132 100" aria-hidden="true">
+            <path class="boat-inside" d="M-50 -7Q0 -15 50 -7Q30 6 0 6Q-30 6 -50 -7Z"/>
+            <path class="boat-seat" d="M-12 -7H12V0H-12Z"/><path class="boat-seat top" d="M-9 -10.5H9L12 -7H-12Z"/>
+            <g class="aboard"><g class="man" id="stickman"><circle class="touch" cy="-12" r="24"/><path class="limbs"/><g class="head"><circle r="7"/><path class="face" d="M1 -1.5v.1M4.5 -1.5v.1M.5 2.2Q3 4.4 5 1.6"/><use href="#blossom" x="-9" y="-12" width="9" height="9"/></g></g></g>
+            <path class="boat-hull" d="M-65 -17Q-50 -4 -30 -3H30Q50 -4 65 -17Q60 9 42 18H-42Q-60 9 -65 -17Z"/>
+            <path class="boat-line" d="M-59 -3Q-46 5 -30 6H30Q46 5 59 -3"/>
+            <clipPath id="above-water"><path d="M-900 -900H900V${WATER}H-900Z"/></clipPath>
+            <clipPath id="under-water"><path d="M-900 ${WATER}H900V900H-900Z"/></clipPath>
+            <g clip-path="url(#under-water)"><use class="shadow" href="#stickman"/></g>
+            <g class="overboard" clip-path="url(#above-water)"></g>
+            <path class="swim-ripple"/><path class="splash"/>
+        </svg>
+    </button>
+    <div class="stickman-talk" hidden><p role="status"></p><button class="link-button">叫他回家</button></div>`;
+const body = boat.querySelector('.boat-body');
+const man = boat.querySelector('.man');
+const aboard = boat.querySelector('.aboard');
+const overboard = boat.querySelector('.overboard');
+const shadow = boat.querySelector('.shadow');
+const ripple = boat.querySelector('.swim-ripple');
+const drops = boat.querySelector('.splash');
+const limbs = boat.querySelector('.limbs');
+const head = boat.querySelector('.head');
+const talk = boat.querySelector('.stickman-talk');
+const words = talk.querySelector('p');
+
+let act = null;               // 正在做的事：{ name, time, length }
+let shape = null;             // 現在的四肢角度，換動作時慢慢轉過去
+let seated = 0;               // 0 是站著，1 是坐在座位上
+let hipY = 0, turn = 0;       // 屁股的高度、整個人往前傾幾度
+let splash = null;            // 水花：{ x, time, size }
+let nextSwim = 12 + Math.random() * 15; // 船上過多久才想下水（秒）
+let spot = 0, facing = 1;     // 站在船上的位置、面向哪邊
+let drift = 0, clock = 0;     // 船漂了多久、水面起伏的時間
+let dip = 0, dipSpeed = 0;    // 跳上跳下時船往下沉的量
+let tilt = 0, tiltSpeed = 0;  // 船身傾斜
+let frame = 0, last = 0, talkTimer = 0, pokes = 0, inView = false;
+
+// ---------- 動作 ----------
+
+// 四肢的角度（度，0 是垂直向下，正的往前）。依序是兩隻手、兩隻腳，每隻兩節
+function poseAngles(name, t) {
+    const swing = Math.sin(t * 9);
+    return {
+        stand: [-14, -8, 14, 18, -9, -5, 9, 5],
+        walk: [-26 * swing, -20 * swing, 26 * swing, 34 * swing, 24 * swing, 24 * swing - 10, -24 * swing, -24 * swing - 10],
+        wave: [-14, -8, 140, 165 + 28 * swing, -9, -5, 9, 5],
+        jump: [-140, -160, 140, 160, -30, -50, 34, -10],
+        dance: [-90 + 40 * swing, -150, 90 + 40 * swing, 150, -18 - 14 * swing, -6, 18 - 14 * swing, 6],
+        look: [-14, -8, 125, 100, -9, -5, 9, 5],
+        dive: [150, 158, 134, 146, 4, -2, -4, 2],
+        crawl: [-240 * t, -240 * t - 15, -240 * t - 180, -240 * t - 195, 12 * Math.sin(t * 14), 16 * Math.sin(t * 14), -12 * Math.sin(t * 14), -16 * Math.sin(t * 14)],
+        tread: [-75 + 20 * swing, -95, 75 - 20 * swing, 95, -20 - 14 * swing, 10, 20 - 14 * swing, -10],
+        hail: [-75 + 20 * swing, -95, 145, 165 + 28 * swing, -20 - 14 * swing, 10, 20 - 14 * swing, -10],
+        climb: [150, 150, 140, 140, 45 + 22 * swing, -25, 45 - 22 * swing, -25],
+        crouch: [60, 40, 40, 20, 60, -30, 55, -35],
+        sit: [-38, -22, 40, 55, 84, 4, 78, -4]
+    }[name];
+}
+
+const cos = angle => Math.cos(angle * Math.PI / 180);
+const sin = angle => Math.sin(angle * Math.PI / 180);
+const smooth = t => t * t * (3 - 2 * t);
+const mix = (from, to, t) => from + (to - from) * t;
+
+// step 是距離上一格的秒數；不給就直接擺成那個姿勢。角度走最近的方向轉過去
+function bend(target, step = Infinity) {
+    const blend = Math.min(1, step * 16);
+    shape = shape ? shape.map((angle, i) => angle + (((target[i] - angle) % 360 + 540) % 360 - 180) * blend) : target;
+    return blend;
+}
+
+// 在船上的姿勢
+function drawPose(name, t, lift = 0, step = Infinity) {
+    const blend = bend(poseAngles(name, t), step);
+    seated += ((name === 'sit' ? 1 : 0) - seated) * blend;
+    // 站著：最低的那隻腳踩在艙底。坐著：屁股貼著座位
+    const reach = Math.max(cos(shape[4]) + cos(shape[5]), cos(shape[6]) + cos(shape[7])) * LEG;
+    hipY = mix(FLOOR - 1.3 - reach - lift, SEAT, seated);
+    turn = 0;
+    placeMan();
+}
+
+// 照現在的角度、位置和傾斜畫出來，屁股是人的原點
+function placeMan() {
+    const limb = (x, y, i, size) => {
+        const joint = [x + sin(shape[i]) * size, y + cos(shape[i]) * size];
+        return `M${x} ${y}L${joint}L${joint[0] + sin(shape[i + 1]) * size} ${joint[1] + cos(shape[i + 1]) * size}`;
+    };
+    limbs.setAttribute('d', `M1 -17L0 0${limb(1, -14, 0, 8)}${limb(1, -14, 2, 8)}${limb(0, 0, 4, LEG)}${limb(0, 0, 6, LEG)}`);
+    head.setAttribute('transform', 'translate(1.5 -24)');
+    man.setAttribute('transform', `translate(${spot.toFixed(1)} ${hipY.toFixed(1)}) scale(${facing} 1) rotate(${turn.toFixed(1)})`);
+}
+
+function nextAct() {
+    if (clock > nextSwim) {
+        const side = swimSide();
+        act = { name: 'walk', time: 0, to: side * 34, next: () => ({ name: 'swim', phase: 'dive', time: 0, side }) };
+        return;
+    }
+    const dice = Math.random();
+    if (dice < .45) {
+        const hops = 2 + Math.floor(Math.random() * 4);
+        act = { name: 'hop', time: 0, length: hops * HOP, done: 0, from: spot, to: newSpot() };
+    }
+    else if (dice < .7) act = { name: 'walk', time: 0, to: seatSpot(), next: sitDown }; // 走到座位再坐下
+    else act = { name: pick(['look', 'wave', 'dance', 'stand']), time: 0, length: 2.2 };
+    if (act.name === 'look') facing = treeSide(); // 賞花時面向岸上的梅樹
+}
+// 坐下時膝蓋剛好在座位邊緣
+const seatSpot = () => treeSide() * 2;
+function sitDown() {
+    facing = treeSide();
+    return { name: 'sit', time: 0, length: 4 + Math.random() * 3 };
+}
+function walk(step) {
+    const left = act.to - spot;
+    const stride = 26 * step;
+    if (Math.abs(left) > stride) {
+        facing = Math.sign(left);
+        spot += facing * stride;
+        return drawPose('walk', act.time, 0, step);
+    }
+    spot = act.to;
+    act = act.next();
+    drawPose('stand', 0, 0, step);
+}
+const newSpot = () => Math.random() * 52 - 26;
+function treeSide() {
+    const tree = document.querySelector('.plum-bank').getBoundingClientRect();
+    const here = boat.getBoundingClientRect();
+    return tree.left + tree.width / 2 < here.left + here.width / 2 ? -1 : 1;
+}
+
+// 每跳一下換個位置；離開和落下時船都會晃
+function hop(step) {
+    const count = Math.floor(act.time / HOP);
+    if (count > act.done) {
+        act.done = count;
+        act.from = spot = act.to;
+        act.to = newSpot();
+        dipSpeed += 34;
+        tiltSpeed += spot * .9;
+    }
+    if (act.time >= act.length) return nextAct();
+    const t = act.time / HOP - count;
+    spot = act.from + (act.to - act.from) * t;
+    facing = act.to < act.from ? -1 : 1;
+    const lift = Math.sin(t * Math.PI) * 24;
+    drawPose(lift > 6 ? 'jump' : 'stand', 0, lift, step);
+}
+
+// ---------- 游泳 ----------
+
+// 往水面比較寬的那一邊跳
+const boatCenter = () => boat.getBoundingClientRect().left + boat.offsetWidth / 2;
+const swimSide = () => boatCenter() < document.documentElement.clientWidth / 2 ? 1 : -1;
+function swimReach(side) {
+    const width = document.documentElement.clientWidth;
+    return Math.min(side > 0 ? width - boatCenter() : boatCenter(), 210) - 30;
+}
+const isSwimming = () => act?.name === 'swim';
+// 真的泡在水裡的時候；跳出去和爬上船的途中不算
+const isInWater = () => isSwimming() && ['out', 'turn', 'back', 'reach'].includes(act.phase);
+
+function goOverboard(isOver) {
+    (isOver ? overboard : aboard).append(man);
+    shadow.style.display = isOver ? '' : 'none';
+}
+function makeSplash(x, size) {
+    splash = { x, size, time: 0 };
+}
+
+// 跳水、游出去、轉身、游回來、抓住船頭、撐上去、跳回船艙
+function swim(step, isBusy) {
+    act.time += step;
+    const { side, phase, time } = act;
+    const go = next => { act.phase = next; act.time = 0; act.from = [spot, hipY]; };
+    // 慢慢靠近想要的高度和傾斜
+    const settle = (height, lean) => {
+        const blend = Math.min(1, step * 5);
+        hipY = mix(hipY, height, blend);
+        turn = mix(turn, lean, blend);
+    };
+    seated = 0;
+    if (phase === 'dive') {
+        const t = Math.min(1, time / .9);
+        act.from ||= [spot, hipY];
+        spot = act.from[0] + side * 60 * t;
+        hipY = mix(act.from[1], WATER + 14, t) - 160 * t * (1 - t);
+        turn = 130 * smooth(t);
+        facing = side;
+        bend(poseAngles('dive', time), step);
+        if (t > .15 && man.parentNode !== overboard) {
+            goOverboard(true);
+            dipSpeed += 40;
+            tiltSpeed -= side * 40;
+        }
+        if (t > .8 && !act.hasSplashed) {
+            act.hasSplashed = true;
+            makeSplash(spot + side * 16, 1);
+        }
+        if (t === 1) go('out');
+    } else if (phase === 'out' || phase === 'back') {
+        if (isBusy) {
+            settle(WATER + 10, 0);
+            bend(poseAngles(talk.hidden ? 'tread' : 'hail', clock), step);
+        } else {
+            settle(WATER + 3 + Math.sin(clock * 3), 65);
+            spot += facing * 24 * step;
+            bend(poseAngles('crawl', clock), step);
+            if (phase === 'out' && Math.abs(spot) >= Math.max(swimReach(side), 108)) go('turn');
+            if (phase === 'back' && Math.abs(spot) <= 100) go('reach');
+        }
+    } else if (phase === 'turn') {
+        settle(WATER + 10, 0);
+        bend(poseAngles('tread', clock), step);
+        if (time > .7) { facing = -side; go('back'); }
+    } else if (phase === 'reach') {
+        facing = -side;
+        settle(WATER + 5, 0);
+        spot = mix(act.from[0], side * 71, smooth(Math.min(1, time / .9)));
+        bend(gripBow(poseAngles(time > .5 ? 'climb' : 'tread', clock), time > .5), step);
+        if (time > 1.1) go('heave');
+    } else if (phase === 'heave') {
+        const t = Math.min(1, time / 1.1);
+        spot = mix(act.from[0], side * 67, smooth(t)); // 腳剛好踩在船頭
+        hipY = mix(act.from[1], BOW[1] - 1.3 - (cos(60) + cos(30)) * LEG, smooth(t));
+        turn = 0;
+        bend(gripBow(poseAngles(t < .65 ? 'climb' : 'crouch', clock), t < .75), step);
+        if (time > 1.4) { goOverboard(false); go('hopin'); }
+    } else {
+        const t = Math.min(1, time / .5);
+        spot = side * mix(67, 38, t);
+        hipY = mix(act.from[1], FLOOR - 1.3 - 19.2, t) - 32 * t * (1 - t);
+        bend(poseAngles(t < .4 ? 'jump' : 'stand', 0), step);
+        if (t === 1) {
+            dipSpeed += 34;
+            nextSwim = clock + 45 + Math.random() * 40;
+            act = { name: 'walk', time: 0, to: seatSpot(), next: sitDown };
+        }
+    }
+    placeMan();
+}
+
+// 兩隻手抓著船頭：從肩膀往船頭尖端彎手肘
+function gripBow(angles, isHolding) {
+    if (!isHolding) return angles;
+    const dx = (act.side * BOW[0] - spot) * facing - 1;
+    const dy = BOW[1] - (hipY - 14);
+    const aim = Math.atan2(dx, dy) * 180 / Math.PI;
+    const elbow = Math.acos(Math.min(1, Math.hypot(dx, dy) / 16)) * 180 / Math.PI;
+    return [aim - elbow, aim + elbow, aim - elbow + 6, aim + elbow - 6, ...angles.slice(4)];
+}
+
+// 身旁的水紋與落水的水花
+function drawWater(step) {
+    const ring = (x, size) => `M${x - size} ${WATER}a${size} ${size * .22} 0 1 0 ${size * 2} 0a${size} ${size * .22} 0 1 0 ${-size * 2} 0`;
+    const center = spot + facing * 7 * sin(turn);
+    ripple.setAttribute('d', isInWater() ? ring(center, 13 + Math.sin(clock * 4) * 1.5) + ring(center, 14 + clock * 9 % 9) : '');
+    if (splash) splash.time += step;
+    if (splash?.time > .8) splash = null;
+    if (!splash) return drops.setAttribute('d', '');
+    const { x, time, size } = splash;
+    const drop = (_, i) => {
+        const across = (i - 4) * 13 * size * time;
+        const up = (120 - Math.abs(i - 4) * 14) * size * time - 200 * time * time;
+        return up > 0 ? `M${(x + (i - 4) * 1.5 + across).toFixed(1)} ${(WATER - up).toFixed(1)}v.1` : '';
+    };
+    drops.setAttribute('d', Array.from({ length: 9 }, drop).join('') + ring(x, 6 + time * 26));
+}
+
+function floatBoat(step, isBusy) {
+    clock += step;
+    if (!isBusy && !isSwimming()) drift += step; // 有人在跟他說話，或他下水時，船先停住
+    dipSpeed += (-90 * dip - 5 * dipSpeed) * step;
+    dip += dipSpeed * step;
+    tiltSpeed += (-60 * (tilt - (isInWater() ? 0 : Math.max(-62, Math.min(62, spot)) * .06)) - 4 * tiltSpeed) * step;
+    tilt += tiltSpeed * step;
+    drawWater(step);
+    placeBoat();
+}
+function placeBoat() {
+    const room = Math.max(0, boat.parentElement.clientWidth - boat.offsetWidth - 24);
+    const x = 12 + room * (.5 + .5 * Math.sin(drift * .05 - .6));
+    boat.style.transform = `translateX(${x.toFixed(1)}px)`;
+    body.style.transform = `translateY(${(dip + Math.sin(clock * 1.5) * 1.5).toFixed(2)}px) rotate(${(tilt + Math.sin(clock * 1.1)).toFixed(2)}deg)`;
+}
+
+function tick(time) {
+    const step = Math.max(0, Math.min((time - last) / 1000, .05));
+    last = time;
+    const isBusy = !talk.hidden || body.matches(':hover, :focus-visible');
+    const isHopping = act.name === 'hop';
+    if (isSwimming()) swim(step, isBusy);
+    // 有人在看他、跟他說話時先站好；跳到一半就先落地
+    else if (isBusy && !(isHopping && act.time % HOP > step)) {
+        if (isHopping) nextAct();
+        drawPose(talk.hidden ? 'stand' : 'wave', time / 1000, 0, step);
+    } else {
+        act.time += step;
+        if (isHopping) hop(step);
+        else if (act.name === 'walk') walk(step);
+        else {
+            drawPose(act.name, act.time, 0, step);
+            if (act.time >= act.length) nextAct();
+        }
+    }
+    floatBoat(step, isBusy);
+    if (!talk.hidden) placeTalk();
+    frame = requestAnimationFrame(tick);
+}
+
+// ---------- 說話 ----------
+
+function say(text, wait) {
+    words.textContent = text;
+    talk.hidden = false;
+    placeTalk();
+    clearTimeout(talkTimer);
+    talkTimer = setTimeout(hush, wait);
+}
+// 對話框跟著人走；靠近螢幕邊緣時往內移
+function placeTalk() {
+    const middle = boat.offsetWidth / 2 + spot;
+    const left = boat.getBoundingClientRect().left + middle - talk.offsetWidth / 2;
+    const limit = document.documentElement.clientWidth - 8 - talk.offsetWidth;
+    talk.style.left = `${middle + Math.max(8, Math.min(limit, left)) - left}px`;
+    talk.style.bottom = isInWater() ? '66px' : '';
+}
+function hush() {
+    clearTimeout(talkTimer);
+    talk.hidden = true;
+}
+
+function poke() {
+    // 第三句還在說的時候再點一下，就不用等
+    if (pokes === LINES.length) return goToAbout();
+    const line = LINES[pokes++];
+    say(isInWater() ? `oOoOoO（${line}）` : line, 4500);
+    if (pokes < LINES.length) return;
+    clearTimeout(talkTimer);
+    talkTimer = setTimeout(goToAbout, LAST_WAIT);
+}
+function goToAbout() {
+    location.hash = ABOUT;
+}
+
+// ---------- 出場與回家 ----------
+
+function start() {
+    cancelAnimationFrame(frame);
+    man.style.display = isAboard() ? '' : 'none'; // 不在時留下空船
+    body.disabled = !isAboard();
+    document.documentElement.classList.toggle('stickman-home', !isOut());
+    document.querySelectorAll('[data-stickman]').forEach(button => { button.textContent = isOut() ? '叫火柴人回家' : '叫火柴人出來'; });
+    document.querySelector('[data-about]').hidden = isOut(); // 他不在的時候，改由頁尾連到自我介紹
+    if (!isAboard()) hush();
+    placeBoat();
+    goOverboard(false);
+    act = splash = null;
+    drawWater(0);
+    if (!isAboard() || reducedMotion.matches || !inView) {
+        facing = treeSide();
+        spot = seatSpot();
+        return drawPose('sit', 0);
+    }
+    last = performance.now();
+    spot = Math.max(-34, Math.min(34, spot));
+    nextAct();
+    frame = requestAnimationFrame(tick);
+}
+
+export function callStickman() {
+    document.querySelector('.river').append(boat);
+    const toggle = () => {
+        localStorage.setItem('stickman', isOut() ? 'off' : 'on');
+        start();
+    };
+    body.addEventListener('click', poke);
+    talk.querySelector('button').addEventListener('click', toggle);
+    document.querySelector('[data-stickman]').addEventListener('click', toggle);
+    boat.addEventListener('keydown', event => { if (event.key === 'Escape') { hush(); pokes = 0; } });
+    reducedMotion.addEventListener('change', start);
+    addEventListener('resize', placeBoat);
+    // 換頁後從第一句重新開始
+    addEventListener('hashchange', () => { hush(); pokes = 0; start(); });
+    // 捲到頁尾才開始動，看不到時不耗電
+    new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        start();
+    }).observe(boat.parentElement);
+    start();
+}
