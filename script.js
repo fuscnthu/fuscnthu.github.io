@@ -1,6 +1,6 @@
 import { plantGarden } from './garden.js?v=7';
 import { showPlum } from './plum.js?v=2';
-import { applyTones, markRhymes, shrinkExtras } from './poem-tones.js?v=11';
+import { applyTones, markRhymes, shrinkExtras } from './poem-tones.js?v=12';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
@@ -718,23 +718,29 @@ async function copyText(text, message) {
 const MAX_QUOTE = 120; // 名言最多幾個字，免得整篇被一次複製走
 const quoteText = (text, title) => `「${text}」\n——《${title}》，浮言亂語`;
 
-// 選取的文字；平仄小字、註解編號不算
+// 選取的文字；篇名下的字數、平仄小字、格名、註解編號不算
+const NOT_QUOTE = '.meta, .tone, .tone-remark, .tune-form, .note-ref, .note-number, .inline-note, .margin-notes';
 function selectedQuote() {
     const selection = getSelection();
     const page = content.querySelector('.page');
     if (!page || selection.isCollapsed || !selection.rangeCount) return '';
     const range = selection.getRangeAt(0);
-    if (!page.contains(range.commonAncestorContainer)) return '';
+    const parent = range.commonAncestorContainer;
+    if (!page.contains(parent) || (parent.closest ? parent : parent.parentElement).closest(NOT_QUOTE)) return '';
     const copy = document.createElement('div');
     copy.append(range.cloneContents());
-    copy.querySelectorAll('.tone, .tone-remark, .tune-form, .note-ref, .inline-note, .margin-notes').forEach(node => node.remove());
+    copy.querySelectorAll(NOT_QUOTE).forEach(node => node.remove());
     copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
     copy.querySelectorAll('p, h1, h2, h3, li, blockquote, header').forEach(block => block.append('\n'));
     return copy.textContent.replace(/[ \t]*\n\s*/g, '\n').trim();
 }
 const quoteButton = document.getElementById('quote-button');
+let picked = ''; // 先記下選到的句子：點按鈕的瞬間，瀏覽器可能已經取消選取
+let pressing = false;
 function placeQuoteButton() {
     const quote = selectedQuote();
+    if (!quote && pressing) return; // 正在按，先不要收走按鈕
+    picked = quote;
     quoteButton.hidden = !quote;
     if (!quote) return;
     const isLong = quote.replace(/\s/g, '').length > MAX_QUOTE;
@@ -874,6 +880,20 @@ async function renderAbout(id) {
 
 // ---------- 換頁 ----------
 
+// 瀏覽器的「複製醒目顯示文字的連結」會把 # 後面換掉，所以 ?p= 也記著是哪一頁：文章記分享頁的代號，其他頁記路徑
+const shareId = item => item.share.replace(/^s\/|\.html$/g, '');
+function readAddress() {
+    const page = !location.hash && new URLSearchParams(location.search).get('p');
+    if (!page) return readHash();
+    const item = items.find(item => item.share && shareId(item) === page);
+    return item ? item.path : page.replace(/\/+$/, '');
+}
+function writeAddress(item) {
+    if (!location.hash && location.search) return; // 從這種連結進來的，網址不動，瀏覽器才找得到那句
+    const page = item?.share ? shareId(item) : encodePath(currentPath);
+    history.replaceState(history.state, '', location.pathname + (page && `?p=${page}`) + (item ? itemLink(item) : location.hash));
+}
+
 function readHash() {
     try {
         return decodeURIComponent(location.hash.replace(/^#\/?/, '')).replace(/\/+$/, '');
@@ -894,7 +914,7 @@ const renamed = path => path.replace(/^(小說|故事集)\/(?:\d+-)?([^/]+)(?=\/
 async function route() {
     const id = ++renderId;
     window.CSS?.highlights?.delete('hit');
-    currentPath = readHash();
+    currentPath = readAddress();
     if (MOVED[currentPath]) return location.replace('#/' + encodePath(MOVED[currentPath]));
     if (renamed(currentPath) !== currentPath) return location.replace('#/' + encodePath(renamed(currentPath)));
     // 網址不含編號，這裡換回實際路徑；帶編號的舊連結也能開
@@ -902,8 +922,8 @@ async function route() {
     const target = items.find(i => i.path === currentPath) || items.find(i => hideNumbers(i.path) === wanted);
     if (target) {
         currentPath = target.path;
-        history.replaceState(null, '', itemLink(target));
     }
+    writeAddress(target);
     document.body.classList.toggle('at-home', !currentPath);
     closeMenu();
     renderSidebar();
@@ -1041,9 +1061,22 @@ document.addEventListener('click', event => {
 });
 addEventListener('scroll', watchPosition, { passive: true });
 document.addEventListener('selectionchange', placeQuoteButton);
-quoteButton.addEventListener('pointerdown', event => event.preventDefault()); // 按下時不要取消選取
+quoteButton.addEventListener('pointerdown', event => {
+    event.preventDefault(); // 按下時不要取消選取
+    pressing = true;
+});
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
+    if (!pressing) return;
+    setTimeout(() => { pressing = false; placeQuoteButton(); }, 400);
+});
 quoteButton.addEventListener('click', () => {
-    copyText(quoteText(selectedQuote(), items.find(item => item.path === currentPath).title), '抄好了');
+    const quote = picked;
+    // 馬上收走，連點兩下才不會再抄一次空白
+    picked = '';
+    pressing = false;
+    quoteButton.hidden = true;
+    if (!quote) return showToast('沒有抓到文字，再選一次看看');
+    copyText(quoteText(quote, items.find(item => item.path === currentPath).title), '抄好了');
     getSelection().removeAllRanges();
 });
 // 文章和圖不能直接複製，要用筆的按鈕或「複製連結」分享。只是提醒，擋不住會看原始檔的人

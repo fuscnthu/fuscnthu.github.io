@@ -43,11 +43,25 @@ function poemAt(rows, start, lengths) {
     return null;
 }
 
-function findPoems(rows, lengths) {
+// 每一句幾個字，例如搗練子是 3,3,7,7,7
+const shapeOf = (rows, count) => rows.flatMap(row => row.text.split(/[，。、；：？！,.;:?!]/)).map(count).filter(Boolean).join();
+const countGlyphs = text => text.match(/[平仄中上去入⊙○◎●□■◇◆]/g)?.length || 0;
+
+function findPoems(rows, sheets) {
+    const lengths = sheets.map(sheet => sheet.length);
+    const shapes = new Set(sheets.map(sheet => shapeOf(sheet.lines, countGlyphs)));
+    const fits = (start, poem) => shapes.has(shapeOf(rows.slice(start, poem.end + 1), countSung));
     const poems = [];
     for (let i = 0; i < rows.length; i++) {
-        const poem = poemAt(rows, i, lengths);
+        let poem = poemAt(rows, i, lengths);
         if (!poem) continue;
+        // 詞前面的小序可能湊巧也湊滿字數；後面幾行有句子長短完全相同的，就從那裡算起
+        if (!fits(i, poem)) {
+            for (let j = i + 1; j <= poem.end; j++) {
+                const later = poemAt(rows, j, lengths);
+                if (later && fits(j, later)) { poem = later; i = j; break; }
+            }
+        }
         poems.push({ rows: rows.slice(i, poem.end + 1), length: poem.length });
         i = poem.end;
     }
@@ -163,7 +177,7 @@ export function applyTones(fragment, forms = []) {
         }
         // 這一段只有格律沒有詞，剩下的就是格律的說明，標平仄時才顯示
         const rest = rows.filter(row => !taken.has(row));
-        const hasPoem = findPoems(rest, sheets.map(sheet => sheet.length)).length > 0;
+        const hasPoem = findPoems(rest, sheets).length > 0;
         if (sheets.length > before && !hasPoem && rows !== sections.at(-1)) {
             sheets.at(-1).notes = rest;
             rest.forEach(row => taken.add(row));
@@ -172,7 +186,7 @@ export function applyTones(fragment, forms = []) {
     const left = sections.map(rows => rows.filter(row => !taken.has(row)));
     if (!sheets.length || !left.some(rows => rows.some(row => row.isLine))) return false;
 
-    const poems = left.flatMap(rows => findPoems(rows, sheets.map(sheet => sheet.length)));
+    const poems = left.flatMap(rows => findPoems(rows, sheets));
     const sheetFor = poem => sheets.find(sheet => sheet.length === poem.length);
     const matched = poems.filter(sheetFor);
     matched.forEach(poem => {
