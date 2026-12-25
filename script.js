@@ -5,7 +5,6 @@ import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 
-const RAW_BASE = 'https://raw.githubusercontent.com/fuscnthu/fuscnthu.github.io/main/';
 const KIND_LABEL = { document: '設定', image: '圖片' };
 
 const content = document.getElementById('content');
@@ -53,18 +52,10 @@ function normalizeItem(raw) {
     };
 }
 
-// 線上版優先讀 GitHub 上的原始檔：自動更新的那次提交不會觸發網站重新部署
 async function loadJson(file) {
-    const sources = location.hostname.endsWith('github.io') ? [RAW_BASE, ''] : [''];
-    for (const base of sources) {
-        try {
-            const response = await fetch(base + file, { cache: 'no-cache' });
-            if (response.ok) return await response.json();
-        } catch (error) {
-            console.warn(`讀取 ${file} 失敗`, base, error);
-        }
-    }
-    throw new Error(`讀不到 ${file}`);
+    const response = await fetch(file, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`讀不到 ${file}`);
+    return response.json();
 }
 const loadItems = async () => (await loadJson('metadata.json')).map(normalizeItem);
 
