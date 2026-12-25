@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path'); // Node.js 內建的 path 模組
 const { execFileSync } = require('child_process');
 const { readNovel, readText, readCollections, readGroup } = require('./novel_meta');
-const { writeSharePages, SHARE_DIR } = require('./share_pages');
+const { writeSharePages, hideNumbers, SHARE_DIR } = require('./share_pages');
 
 const IGNORE_DIRS = ['.git', 'node_modules', '.github', 'scripts', '.claude', 'Obsidian工具', SHARE_DIR];
 const IGNORE_FILES = ['.DS_Store', '.nojekyll', 'metadata.json', 'README.md', '自我介紹.md', '故事集簡介.md', '精選推薦.md', 'LICENSE', 'index.html', 'style.css', 'script.js', 'icon.png', 'site.webmanifest', 'package.json', 'package-lock.json'];
@@ -246,6 +246,15 @@ function markBooks() {
     }
 }
 markBooks();
+
+// 搬過家的文章記著舊網址（scripts/moved.json：舊 → 新），舊連結才打得開。舊位置又有新文章時，以新文章為準
+const MOVED_FILE = path.join(__dirname, 'moved.json');
+const moved = fs.existsSync(MOVED_FILE) ? Object.entries(JSON.parse(fs.readFileSync(MOVED_FILE, 'utf8'))) : [];
+const routes = new Set(metadata.map(entry => hideNumbers(entry.path)));
+metadata.forEach(entry => {
+    const aliases = moved.filter(([old, now]) => now === hideNumbers(entry.path) && !routes.has(old)).map(([old]) => old);
+    if (aliases.length) entry.aliases = aliases;
+});
 
 writeSharePages(metadata);
 

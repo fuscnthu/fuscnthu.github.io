@@ -11,13 +11,16 @@ const escapeHtml = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCode
 // 網址不含資料夾編號，和 script.js 的 hideNumbers 相同，改編號不會讓舊連結失效
 const hideNumbers = file => file.replace(/(^|\/)\d+-(?=[^/]*\/)/g, '$1');
 
+const shareFile = route => `${SHARE_DIR}/${createHash('sha1').update(route).digest('hex').slice(0, 8)}.html`;
+
 // 只有網站會列出的咚咚和圖才有分享頁；設定、遊戲和不公開的檔案沒有
 function writeSharePages(metadata) {
     fs.mkdirSync(SHARE_DIR, { recursive: true });
     fs.readdirSync(SHARE_DIR).filter(name => name.endsWith('.html')).forEach(name => fs.unlinkSync(path.join(SHARE_DIR, name)));
     metadata.filter(entry => entry.type === 'novel' || entry.type === 'image' && !entry.path.startsWith('互動遊戲/')).forEach(entry => {
         const route = hideNumbers(entry.path);
-        entry.share = `${SHARE_DIR}/${createHash('sha1').update(route).digest('hex').slice(0, 8)}.html`;
+        entry.share = shareFile(route);
+        if (entry.aliases) entry.oldShares = entry.aliases.map(shareFile);
         const target = '../#/' + route.split('/').map(encodeURIComponent).join('/');
         const isImage = entry.type === 'image';
         const name = isImage ? path.posix.basename(entry.path, path.posix.extname(entry.path)) : entry.title;
@@ -25,7 +28,7 @@ function writeSharePages(metadata) {
         const isPlaceholder = /^關於 .+ 的簡要說明。$/.test(entry.description);
         const summary = escapeHtml(isImage ? (isPlaceholder ? entry.collections.join('、') : entry.description) : entry.description || entry.quotes[0] || entry.excerpt || '');
         const image = SITE + (isImage ? entry.path.split('/').map(encodeURIComponent).join('/') : IMAGE);
-        fs.writeFileSync(entry.share, `<!DOCTYPE html>
+        const page = `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
@@ -45,8 +48,11 @@ ${isImage ? '' : `<meta property="og:image:width" content="1200">
 </head>
 <body><p><a href="${escapeHtml(target)}">打開《${title}》</a></p></body>
 </html>
-`);
+`;
+        fs.writeFileSync(entry.share, page);
+        // 搬過家的文章，舊的分享頁也留著，轉到新位置
+        (entry.aliases || []).forEach(old => fs.writeFileSync(shareFile(old), page));
     });
 }
 
-module.exports = { writeSharePages, SHARE_DIR };
+module.exports = { writeSharePages, hideNumbers, SHARE_DIR };

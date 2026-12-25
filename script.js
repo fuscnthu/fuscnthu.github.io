@@ -681,7 +681,7 @@ function resumeReading(page, { block, text }) {
 // 首頁的「繼續閱讀」；讀完一章就接下一章，整部讀完就不再列出
 function resumeBox() {
     const rows = loadProgress().map(entry => {
-        const item = visibleItems().find(other => other.path === entry.path);
+        const item = visibleItems().find(other => other.path === entry.path) || visibleItems().find(other => other.aliases?.includes(hideNumbers(entry.path)));
         if (!item) return '';
         const done = entry.percent >= 98;
         const next = done && item.series && visibleItems().find(other => other.series === item.series && other.chapter === item.chapter + 1);
@@ -922,7 +922,7 @@ const shareId = item => item.share.replace(/^s\/|\.html$/g, '');
 function readAddress() {
     const page = !location.hash && new URLSearchParams(location.search).get('p');
     if (!page) return readHash();
-    const item = items.find(item => item.share && shareId(item) === page);
+    const item = items.find(item => item.share && (shareId(item) === page || item.oldShares?.includes(`s/${page}.html`)));
     return item ? item.path : page.replace(/\/+$/, '');
 }
 function writeAddress(item) {
@@ -956,9 +956,15 @@ async function route() {
     if (renamed(currentPath) !== currentPath) return location.replace('#/' + encodePath(renamed(currentPath)));
     // 網址不含編號，這裡換回實際路徑；帶編號的舊連結也能開
     const wanted = hideNumbers(currentPath);
-    const target = items.find(i => i.path === currentPath) || items.find(i => hideNumbers(i.path) === wanted);
+    const target = items.find(i => i.path === currentPath) || items.find(i => hideNumbers(i.path) === wanted) || items.find(i => i.aliases?.includes(wanted));
     if (target) {
         currentPath = target.path;
+    }
+    // 故事集改名後，舊的故事集連結轉到文章現在所在的那個
+    const [, oldStory] = currentPath.match(/^(?:故事集|小說)\/([^/]+)$/) || [];
+    if (oldStory && !items.some(i => inCollection(i, oldStory) || hideNumbers(i.path).startsWith(`小說/${oldStory}/`))) {
+        const settled = items.find(i => i.aliases?.some(old => old.startsWith(`小說/${oldStory}/`)));
+        if (settled?.collections.length) return location.replace('#/' + encodePath(`故事集/${settled.collections[0]}`));
     }
     writeAddress(target);
     document.body.classList.toggle('at-home', !currentPath);
