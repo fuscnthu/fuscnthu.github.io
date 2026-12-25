@@ -4,7 +4,7 @@
   "lang": "zh-Hant",
   "start_url": "./",
   "display": "browser",
-  "background_color": "#143527",
-  "theme_color": "#143527",
-  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+  "background_color": "#2f5680",
+  "theme_color": "#2f5680",
+  "icons": [{ "src": "icon.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
 }
