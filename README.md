@@ -111,3 +111,7 @@ py -3 -m http.server 8765
 ```
 
 然後打開 http://localhost:8765 。本機預覽看的是資料夾裡現有的 `metadata.json`，新增的檔案要等推送後，或自己執行 `node scripts/generate_metadata.js` 才會列出。
+
+## 網站圖示
+
+瀏覽器分頁、書籤和手機主畫面的圖示都是 `icon.png`。想換圖就用同名的正方形 PNG（512×512）蓋過去，四周留一點空，再把 `index.html` 裡兩個 `icon.png?v=1` 的數字加一。

@@ -1,0 +1,10 @@
+{
+  "name": "浮言亂語",
+  "short_name": "浮言亂語",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#143527",
+  "theme_color": "#143527",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
