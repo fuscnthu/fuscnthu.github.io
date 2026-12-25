@@ -31,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap">
     <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <link rel="stylesheet" href="style.css?v=67">
+    <link rel="stylesheet" href="style.css?v=68">
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -68,7 +68,7 @@
 
     <button id="leave-focus" class="btn leave-focus" data-action="focus" title="也可以按 Esc">✕ 離開閱讀模式</button>
 
-    <button id="quote-button" class="btn quote-button" hidden></button>
+    <div id="quote-tools" class="quote-tools" hidden><button id="quote-button" class="btn"></button><a id="typo-link" class="btn" target="_blank" rel="noopener noreferrer">回報錯字</a></div>
     <div id="toast" class="toast" role="status"></div>
 
     <footer class="footer">
@@ -76,6 +76,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=82"></script>
+    <script type="module" src="script.js?v=83"></script>
 </body>
 </html>

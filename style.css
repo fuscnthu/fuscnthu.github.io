@@ -533,7 +533,10 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .brush-button:hover .brush { transform: rotate(-10deg); }
 .brush-button.done { color: var(--text); }
 .brush-button.done .brush { transform: rotate(-14deg) scale(1.25); }
-.quote-button { position: fixed; z-index: 25; box-shadow: var(--lift); }
+.quote-tools { position: fixed; z-index: 25; display: flex; gap: .4rem; width: max-content; }
+.quote-tools[hidden] { display: none; }
+.quote-tools .btn { display: flex; align-items: center; box-shadow: var(--lift); white-space: nowrap; }
+.typo-note { margin: 1rem 0 0; color: var(--muted); font-size: .875rem; text-align: right; }
 .toast { position: fixed; left: 50%; bottom: 2rem; z-index: 30; padding: .5rem 1rem; border-radius: 6px; background: var(--text); color: var(--bg); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity .2s, visibility .2s; }
 .toast.show { opacity: 1; visibility: visible; }
 
@@ -585,7 +588,7 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .leave-focus { display: none; position: fixed; top: .5rem; right: .75rem; z-index: 20; opacity: .55; }
 .leave-focus:hover, .leave-focus:focus-visible { opacity: 1; }
 .focus .leave-focus { display: block; }
-.focus :is(.topbar, .sidebar, .sidebar-toggle, .breadcrumb, .reader-tools, .related, .footer, .petals) { display: none; }
+.focus :is(.topbar, .sidebar, .sidebar-toggle, .breadcrumb, .reader-tools, .typo-note, .related, .footer, .petals) { display: none; }
 .focus { --measure: 42; }
 .focus .layout { display: block; max-width: none; padding: 3.25rem 1rem 1.5rem; }
 .focus .content { max-width: 72rem; margin: 0 auto; }

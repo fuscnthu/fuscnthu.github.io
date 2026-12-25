@@ -727,6 +727,9 @@ function selectedQuote() {
     const range = selection.getRangeAt(0);
     const parent = range.commonAncestorContainer;
     if (!page.contains(parent) || (parent.closest ? parent : parent.parentElement).closest(NOT_QUOTE)) return '';
+    return cleanText(range);
+}
+function cleanText(range) {
     const copy = document.createElement('div');
     copy.append(range.cloneContents());
     copy.querySelectorAll(NOT_QUOTE).forEach(node => node.remove());
@@ -734,15 +737,48 @@ function selectedQuote() {
     copy.querySelectorAll('p, h1, h2, h3, li, blockquote, header').forEach(block => block.append('\n'));
     return copy.textContent.replace(/[ \t]*\n\s*/g, '\n').trim();
 }
+
+// 回報錯字：打開作者的 Google 表單，篇名和原句先填好。換表單時這四個代號都要換
+const TYPO_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSePaetbok3rnrh06umbWip3N6vlPMQDrC0JpK8pFewmJYRVKA/viewform';
+const TYPO_TITLE = 'entry.1954753420';
+const TYPO_SENTENCE = 'entry.750584103';
+function typoLink(item, sentence = '') {
+    const fields = new URLSearchParams({ usp: 'pp_url', [TYPO_TITLE]: item.title + (item.collections.length ? `（${item.collections.join('、')}）` : '') });
+    if (sentence) fields.set(TYPO_SENTENCE, sentence.replace(/\s*\n\s*/g, ' '));
+    return `${TYPO_FORM}?${fields}`;
+}
+// 只選一兩個字時，把整句一起帶上，作者才找得到在哪裡；選太長就只留開頭
+function typoSentence(quote) {
+    if (quote.length > MAX_QUOTE) return quote.slice(0, MAX_QUOTE) + '……';
+    const range = getSelection().getRangeAt(0);
+    const start = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
+    const block = start.closest('p, li, h1, h2, h3, pre');
+    if (quote.length > 10 || !block?.contains(range.endContainer)) return quote;
+    const whole = document.createRange();
+    whole.selectNodeContents(block);
+    const text = cleanText(whole);
+    whole.setEnd(range.startContainer, range.startOffset);
+    const at = text.indexOf(quote, cleanText(whole).length);
+    if (at < 0) return quote;
+    const from = Math.max(...[...'。！？\n'].map(mark => at ? text.lastIndexOf(mark, at - 1) + 1 : 0), at - MAX_QUOTE / 2);
+    const rest = text.slice(at + quote.length);
+    const end = quote.search(/[。！？]$/) >= 0 ? 0 : rest.search(/[。！？\n]/) + 1 || rest.length;
+    const sentence = text.slice(from, at + quote.length + Math.min(end, MAX_QUOTE / 2)).trim();
+    return sentence === quote ? quote : `${sentence}（選的是「${quote}」）`;
+}
+
+const quoteTools = document.getElementById('quote-tools');
 const quoteButton = document.getElementById('quote-button');
+const typoButton = document.getElementById('typo-link');
 let picked = ''; // 先記下選到的句子：點按鈕的瞬間，瀏覽器可能已經取消選取
 let pressing = false;
 function placeQuoteButton() {
     const quote = selectedQuote();
     if (!quote && pressing) return; // 正在按，先不要收走按鈕
     picked = quote;
-    quoteButton.hidden = !quote;
+    quoteTools.hidden = !quote;
     if (!quote) return;
+    typoButton.href = typoLink(items.find(item => item.path === currentPath), typoSentence(quote));
     const isLong = quote.replace(/\s/g, '').length > MAX_QUOTE;
     quoteButton.disabled = isLong;
     const label = isLong ? `名言最多 ${MAX_QUOTE} 字` : '抄下這句';
@@ -754,8 +790,8 @@ function placeQuoteButton() {
     const rect = getSelection().getRangeAt(0).getBoundingClientRect();
     const limit = (value, max) => Math.max(8, Math.min(value, max));
     // 放在選取範圍下方，手機系統自己的選單通常在上方
-    quoteButton.style.left = limit(rect.left + rect.width / 2 - quoteButton.offsetWidth / 2, innerWidth - quoteButton.offsetWidth - 8) + 'px';
-    quoteButton.style.top = limit(rect.bottom + 10, innerHeight - quoteButton.offsetHeight - 8) + 'px';
+    quoteTools.style.left = limit(rect.left + rect.width / 2 - quoteTools.offsetWidth / 2, innerWidth - quoteTools.offsetWidth - 8) + 'px';
+    quoteTools.style.top = limit(rect.bottom + 10, innerHeight - quoteTools.offsetHeight - 8) + 'px';
 }
 
 // 工具列照實際寬度放按鈕：放得下幾個就放幾個，剩下的從最後面開始收進「更多」
@@ -828,6 +864,7 @@ async function renderReader(item, id) {
             </article></div>
         </div>
         ${chapterNav(item)}
+        <p class="typo-note">看到錯字？<a href="${escapeHtml(typoLink(item))}" target="_blank" rel="noopener noreferrer">跟作者說</a></p>
         ${relatedSection(item)}`);
     const page = content.querySelector('.page');
     page.dataset.path = item.path;
@@ -1061,7 +1098,7 @@ document.addEventListener('click', event => {
 });
 addEventListener('scroll', watchPosition, { passive: true });
 document.addEventListener('selectionchange', placeQuoteButton);
-quoteButton.addEventListener('pointerdown', event => {
+quoteTools.addEventListener('pointerdown', event => {
     event.preventDefault(); // 按下時不要取消選取
     pressing = true;
 });
@@ -1074,7 +1111,7 @@ quoteButton.addEventListener('click', () => {
     // 馬上收走，連點兩下才不會再抄一次空白
     picked = '';
     pressing = false;
-    quoteButton.hidden = true;
+    quoteTools.hidden = true;
     if (!quote) return showToast('沒有抓到文字，再選一次看看');
     copyText(quoteText(quote, items.find(item => item.path === currentPath).title), '抄好了');
     getSelection().removeAllRanges();
