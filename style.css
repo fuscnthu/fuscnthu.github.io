@@ -505,8 +505,8 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .note-ref button[aria-expanded="true"] { border-radius: 3px; background: var(--band); }
 /* 文章裡的數學式：直排時也正著放 */
 .math { display: inline-block; writing-mode: horizontal-tb; text-indent: 0; }
-/* 文章裡的條列：不畫圓點，每條像段落一樣開頭空兩字 */
-.page li { text-indent: calc(2em * var(--text-scale)); }
+/* 文章裡的條列（不是編號的那種）：不畫圓點，每條像段落一樣開頭空兩字 */
+.page ul > li { text-indent: calc(2em * var(--text-scale)); }
 .page li > p { margin: 0; }
 .endnotes { margin-block-start: 3em; padding-block-start: 1em; border-block-start: 1px solid var(--line); font-size: .9375rem; line-height: 1.8; }
 .endnotes h2 { margin: 0; margin-block-end: .4em; font-size: 1rem; }
