@@ -172,18 +172,17 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
 .oracle-pits { fill: #a48f66; stroke: #7d6945; stroke-width: 1; }
 .oracle-spots { fill: #a98f5f; opacity: .45; }
-.oracle-old { fill: none; stroke: #6f5a3a; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: .4; }
 .oracle-back, .oracle-front { transform-origin: 100px 140px; animation: oracle-back 2s linear forwards; }
 .oracle-front { transform: scaleX(0); animation-name: oracle-front; }
 .oracle-incense { animation: oracle-incense 2s ease-out forwards; }
-.oracle-incense path { fill: none; stroke: #8a5a34; stroke-width: 3.2; stroke-linecap: round; }
+.oracle-incense path { fill: none; stroke: #8a5a34; stroke-width: 6; stroke-linecap: round; }
 .oracle-incense circle { fill: #ff6a2a; animation: oracle-ember .18s ease-in-out infinite alternate; }
 .oracle-glow { fill: #ff4a1a; opacity: 0; filter: blur(1.5px); animation: oracle-glow 2s linear forwards; }
 .oracle-char { fill: #2b1a10; opacity: 0; animation: oracle-char 2s linear forwards; }
 .oracle-smoke { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-linecap: round; opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-smoke 2s linear forwards; }
 .oracle-crack { fill: none; stroke: #2b1a10; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .16s ease-out 1.32s forwards; }
 .oracle-crack.late { animation-delay: 1.46s; animation-duration: .1s; }
-.oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 72px var(--serif); opacity: 0; transform-origin: 214px 70px; animation: oracle-pop .22s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards; }
+.oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 104px var(--serif); opacity: 0; transform-origin: 212px 70px; animation: oracle-pop .2s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards, oracle-shake .13s ease-in-out 1.66s 2; }
 @keyframes oracle-in { from { opacity: 0; } }
 @keyframes oracle-back { 0%, 50% { transform: none; } 57%, 100% { transform: scaleX(0); } }
 @keyframes oracle-front { 0%, 57% { transform: scaleX(0); } 64%, 100% { transform: none; } }
@@ -192,6 +191,7 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 @keyframes oracle-glow { 0%, 14% { opacity: 0; } 24%, 40% { opacity: .95; } 50%, 100% { opacity: 0; } }
 @keyframes oracle-char { 0%, 22% { opacity: 0; } 44%, 100% { opacity: .85; } }
 @keyframes oracle-smoke { 0%, 20% { opacity: 0; stroke-dashoffset: 1; } 30% { opacity: .7; } 48% { opacity: .5; stroke-dashoffset: 0; } 55%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes oracle-shake { 0%, 100% { transform: rotate(8deg); } 25% { transform: translate(-6px, 2px) rotate(1deg); } 75% { transform: translate(6px, -2px) rotate(15deg); } }
 @keyframes oracle-crack { to { stroke-dashoffset: 0; } }
 @keyframes oracle-pop { from { opacity: 0; transform: scale(.2) rotate(-20deg); } to { opacity: 1; transform: rotate(8deg); } }
 

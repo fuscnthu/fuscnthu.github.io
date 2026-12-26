@@ -1179,17 +1179,16 @@ const ORACLE = `
             <circle class="oracle-char" cx="123" cy="150" r="7.5"/>
             <circle class="oracle-glow" cx="123" cy="150" r="6"/>
             <path class="oracle-smoke" pathLength="1" d="M123 144C115 130 131 120 123 106C116 94 130 84 124 70"/>
-            <g class="oracle-incense"><path d="M124 151L206 262"/><circle cx="124" cy="151" r="3.2"/></g>
+            <g class="oracle-incense"><path d="M124 151L206 262"/><circle cx="124" cy="151" r="4.6"/></g>
         </g>
         <g class="oracle-front">
             <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 215 140 246 118 264L108 262L100 250L92 262L82 264C60 246 44 215 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
             <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 250M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M64 238L80 233L100 231L120 233L136 238"/>
             <g class="oracle-spots"><circle cx="60" cy="100" r="2"/><circle cx="142" cy="78" r="1.5"/><circle cx="118" cy="200" r="2.2"/><circle cx="84" cy="168" r="1.4"/><circle cx="150" cy="140" r="1.8"/><circle cx="76" cy="226" r="1.6"/><circle cx="112" cy="36" r="1.5"/></g>
-            <g class="oracle-old"><path d="M67 77L69 87L67 96L68 107M68 91L75 89L82 85"/><path d="M131 77L133 87L131 96L132 107M132 91L125 89L118 85"/><path d="M131 135L133 145L131 154L132 165M132 149L125 147L118 143"/><path d="M72 191L74 201L72 210L73 221M73 205L80 203L87 199"/><path d="M126 191L128 201L126 210L127 221M127 205L120 203L113 199"/></g>
             <path class="oracle-crack" pathLength="1" d="M67 135L69 145L67 154L68 165"/>
             <path class="oracle-crack late" pathLength="1" d="M68 149L75 147L82 143"/>
         </g>
-        <text class="oracle-pop" x="214" y="92" text-anchor="middle">卜</text>
+        <text class="oracle-pop" x="212" y="104" text-anchor="middle">卜</text>
     </svg>`;
 let rolling = null;
 function rollDice() {
