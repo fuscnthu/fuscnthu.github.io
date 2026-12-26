@@ -1277,7 +1277,7 @@ function renderOmens() {
     const at = { x: 0, y: 0 };
     setPage(OMEN_PAGE, `
         <h1>${OMEN_PAGE}</h1>
-        <p class="omen-count">集到 ${have}／${OMENS.length} 種。每<button class="link-button" data-action="dice">貞</button>一次，裂出來的卜兆就會收進這裡。</p>
+        <p class="omen-count">每種卜兆現在學界沒有定論，但是既然你來了，那通通是<button class="link-button" data-action="dice" title="隨機帶你去一篇">貞</button>吉！<br>你已獲得 ${have}/${OMENS.length} 種卜兆ㄌ，往大大大吉邁進吧！</p>
         <ul class="omen-grid">${OMENS.map(({ trunks, twigs, plain }, i) => `
             <li class="${saved[i] ? '' : 'missing'}">
                 <svg viewBox="-30 -27 60 54" role="img" aria-label="${saved[i] ? OMEN_NAMES[i] : '還沒遇到'}">

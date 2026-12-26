@@ -645,10 +645,10 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .festival:not(:has(p)) { padding-bottom: 0; }
 .festival:not(:has(p)) .heading-row { margin-bottom: 0; box-shadow: none; }
 /* 卜兆圖鑑 */
-.omen-count { max-width: 34rem; }
+.omen-count { max-width: 40rem; }
 .omen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .9rem; margin-top: 1.2rem; }
 .omen-grid li { display: grid; justify-items: center; gap: .3rem; padding: .8rem .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--grain), var(--panel); text-align: center; }
-.omen-grid svg { width: 5.5rem; padding: .3rem; border-radius: 45% 45% 40% 40%; background: radial-gradient(circle at 38% 30%, #ecd3a6, #dcbb8a 55%, #c39a66); box-shadow: inset 0 0 0 1.5px rgb(111 90 58 / .55), inset 0 2px 3px rgb(255 246 222 / .5); }
+.omen-grid svg { width: 5.5rem; padding: .3rem; border-radius: 45% 45% 40% 40%; background: repeating-linear-gradient(96deg, rgb(110 72 34 / .07) 0 1px, transparent 1px 7px), radial-gradient(ellipse at 70% 72%, rgb(120 78 34 / .14), transparent 45%), radial-gradient(circle at 38% 30%, #ecd3a6, #dcbb8a 55%, #c39a66); box-shadow: inset 0 0 0 1.5px rgb(111 90 58 / .55), inset 0 2px 3px rgb(255 246 222 / .5); }
 .omen-grid path { fill: none; stroke: #2b1a10; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .omen-grid path.trunk { stroke-width: 2.2; }
 .omen-grid span { font-weight: 600; }
