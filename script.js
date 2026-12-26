@@ -4,7 +4,7 @@ import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
-import { festivalsOn } from './festival.js?v=1';
+import { festivalsOn, noBirthdayToday } from './festival.js?v=2';
 
 const KIND_LABEL = { document: '設定', image: '圖片' };
 
@@ -277,7 +277,10 @@ const allQuotes = () => ofType('novel').flatMap(novel => (novel.quotes || []).ma
 // 今天是節日的話，首頁多一塊；慶祝內容是作者在 節日.md 寫的，沒寫就只有名稱
 function festivalBox() {
     try {
-        return festivalsOn(festivals).map(({ name, words }) => `<section class="box festival"><div class="heading-row"><h2>今天是${escapeHtml(name)}</h2></div>
+        const today = festivalsOn(festivals);
+        const someone = today.length ? '' : noBirthdayToday(festivals);
+        if (someone) return `<section class="box festival"><div class="heading-row"><h2>${escapeHtml(someone)}！我也不知道他是不是今天生日。</h2></div></section>`;
+        return today.map(({ name, words }) => `<section class="box festival"><div class="heading-row"><h2>今天是${escapeHtml(name)}</h2></div>
             ${words ? `<p>${window.marked ? marked.parseInline(words, { breaks: true, gfm: true }) : escapeHtml(words)}</p>` : ''}</section>`).join('');
     } catch (error) {
         console.error(error);

@@ -4,6 +4,7 @@
 //   農曆      農曆8-15、農曆除夕
 //   節氣      清明、冬至
 //   第幾個星期幾  5月第2個星期日
+// 另外「- 沒有生日：甲、乙」是不知道生日的人，沒有節日的日子抽一個出來
 
 // 農曆對照表（2020 到 2050 年）。2025 到 2030 年的春節、端午、中秋等日期核對過，和公布的一致。
 // 每年一個數：最低 4 位是閏幾月（0 是沒有），往上 12 位是一到十二月大（30 天）或小（29 天），最高位是閏月的大小
@@ -58,9 +59,18 @@ function isToday(when, date) {
     return false;
 }
 
+// 「- 沒有生日：甲、乙、丙」列的是不知道生日的人。今天沒有節日時抽一個出來；同一天抽到同一個，隔天再換
+export function noBirthdayToday(lines, date = new Date()) {
+    const names = lines.flatMap(line => (line.match(/^沒有生日\s*[：:]\s*(.+)$/) || ['', ''])[1].split(/[、，,]/)).map(name => name.trim()).filter(Boolean);
+    if (!names.length) return '';
+    const days = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY);
+    return names[(days * 7919) % names.length]; // 乘一個大質數，才不會只是照順序輪
+}
+
 // lines 是節日.md 裡每一行「- 」後面的字。傳回今天的節日：[{ name, words }]
 export function festivalsOn(lines, date = new Date()) {
     return lines.map(line => {
+        if (/^沒有生日\s*[：:]/.test(line)) return null;
         const [, when, rest = ''] = line.match(/^(\S+)\s+(.+)$/) || [];
         if (!when || !isToday(when, date)) return null;
         const cut = rest.search(/[：:]/);
