@@ -1632,7 +1632,7 @@ cardName.addEventListener('input', () => {
 });
 async function drawCard() {
     try {
-        const { makeCard, makeCertificate } = await import('./card.js?v=7'); // 要做圖卡時才載
+        const { makeCard, makeCertificate } = await import('./card.js?v=8'); // 要做圖卡時才載
         const shell = { plate: PLATE, seams: SEAMS };
         cardImage.hidden = Boolean(card.certificate);
         cardTilt.hidden = cardName.parentElement.parentElement.hidden = !card.certificate;

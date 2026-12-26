@@ -40,7 +40,7 @@ function drawChar(ctx, char, x, y, size) {
     ctx.save();
     ctx.translate(x, y);
     if (TURNED.test(char) || /[\w&@#%]/.test(char)) ctx.rotate(Math.PI / 2);
-    else if (CORNER.test(char)) ctx.translate(size * .56, -size * .56);
+    else if (CORNER.test(char)) ctx.translate(size * .36, -size * .36);
     ctx.fillText(char, 0, 0);
     ctx.restore();
 }
@@ -159,7 +159,7 @@ export async function makeCertificate({ shell, date, name = '' }) {
     // 獲獎人的名字，在「大貞人」下面；長的名字字縮小
     const shown = [...name.trim()].slice(0, 12).join('');
     if (shown) {
-        const size = Math.min(60, Math.floor(370 / ([...shown].length * 1.14)));
+        const size = Math.min(60, Math.floor(320 / ([...shown].length * 1.14)));
         column(ctx, shown, WIDTH - 190, 800, size, 700, color('--text'));
     }
     ctx.textAlign = 'right';
