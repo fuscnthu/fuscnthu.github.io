@@ -1,4 +1,4 @@
-import { plantGarden } from './garden.js?v=8';
+import { plantGarden } from './garden.js?v=9';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
@@ -1183,7 +1183,9 @@ async function route() {
 
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
 // 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出兆紋，「卜」的一聲
-const SHELL = '<path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/><path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230"/>';
+const PLATE = 'M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z'; // 腹甲的輪廓
+const SEAMS = 'M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230'; // 甲片之間的接縫
+const SHELL = `<path class="oracle-plate" d="${PLATE}"/><path class="oracle-seams" d="${SEAMS}"/>`;
 // 背面十二組鑽鑿的位置（鑿槽的中心）；左右對稱，圓凹都在鑿槽靠中縫的那一側
 const PITS = [[92, 121], [92, 150], [150, 121], [150, 150], [206, 120], [206, 144]].flatMap(([y, x]) => [{ x, y }, { x: 200 - x, y }]);
 // 兆紋的十六種形狀。直的是主幹（照鑿槽裂），其他是兆枝（往圓凹那邊裂）；x 往中縫為正，放到另外半邊時左右相反
@@ -1256,11 +1258,20 @@ function renderOmens() {
                 <span>${saved[i] ? `${OMEN_NAMES[i]}<small>遇過 ${saved[i]} 次</small>` : '？？？'}</span>
             </li>`).join('')}</ul>
         <div class="omen-reward"></div>`);
+    // 獎勵一（集到 4 種）：花瓣可以換樣子
+    const reward = content.querySelector('.omen-reward');
+    if (have >= 4) {
+        const look = localStorage.getItem('petalLook') || 'plum';
+        reward.insertAdjacentHTML('beforeend', `<p>花瓣的樣子：${[['plum', '梅花瓣'], ['snow', '飄雪'], ['gold', '金箔']].map(([key, name]) => `<button class="btn" data-action="petalLook" data-look="${key}" aria-pressed="${key === look}">${name}</button>`).join(' ')}</p>`);
+    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 4 種：花瓣可以換樣子</p>');
+    // 獎勵二（集到 8 種）：摘句圖卡多一款龜甲底，在做圖卡的視窗裡切換
+    reward.insertAdjacentHTML('beforeend', have >= 8 ? '<p>摘句圖卡多了一款龜甲底，做圖卡時可以切換。</p>' : '<p class="omen-next">集到 8 種：摘句圖卡多一款龜甲底</p>');
+    // 獎勵三（集滿）：大貞人證書
+    reward.insertAdjacentHTML('beforeend', have === OMENS.length ? '<p><button class="btn" data-action="certificate">領「大貞人」證書</button></p>' : '<p class="omen-next">集滿 16 種：……</p>');
     // 集滿了，而且作者有放隱藏咚咚，才出現入口
     if (have === OMENS.length) {
         fetch(HIDDEN_FILE, { method: 'HEAD' }).then(response => {
-            const reward = content.querySelector('.omen-reward');
-            if (response.ok && reward) reward.innerHTML = `<a class="btn" href="${pageLink(HIDDEN_PAGE)}">集滿了！打開隱藏咚咚</a>`;
+            if (response.ok && reward) reward.insertAdjacentHTML('beforeend', `<p><a class="btn" href="${pageLink(HIDDEN_PAGE)}">集滿了！打開隱藏咚咚</a></p>`);
         }).catch(() => {});
     }
 }
@@ -1406,6 +1417,15 @@ function fitScreen() {
 
 const actions = {
     dice: rollDice,
+    petalLook(button) {
+        localStorage.setItem('petalLook', button.dataset.look);
+        dispatchEvent(new Event('petallook'));
+        content.querySelectorAll('[data-action="petalLook"]').forEach(other => other.setAttribute('aria-pressed', other === button));
+    },
+    async certificate() {
+        card = { certificate: true };
+        if (await drawCard()) cardDialog.showModal();
+    },
     moreQuotes: () => { content.querySelector('.quotes').innerHTML = nextQuotes(allQuotes()); },
     peek: togglePeek,
     share: () => copyText(SITE + items.find(item => item.path === currentPath).share, '已複製連結'),
@@ -1528,13 +1548,20 @@ document.getElementById('card-button').addEventListener('click', async () => {
 });
 async function drawCard() {
     try {
-        const { makeCard } = await import('./card.js?v=3'); // 要做圖卡時才載
-        const canvas = await makeCard({ text: card.quote, title: card.title, chineseDate, vertical: card.vertical });
+        const { makeCard, makeCertificate } = await import('./card.js?v=4'); // 要做圖卡時才載
+        const shell = { plate: PLATE, seams: SEAMS };
+        const canvas = card.certificate
+            ? await makeCertificate({ shell, date: chineseDate(new Date().toLocaleDateString('sv')) })
+            : await makeCard({ text: card.quote, title: card.title, chineseDate, vertical: card.vertical, shell: card.shell && shell });
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        cardFile = new File([blob], `浮言亂語-${card.title}.png`, { type: 'image/png' });
+        cardFile = new File([blob], card.certificate ? '浮言亂語-大貞人.png' : `浮言亂語-${card.title}.png`, { type: 'image/png' });
         URL.revokeObjectURL(cardImage.src);
         cardImage.src = URL.createObjectURL(blob);
-        cardImage.alt = quoteText(card.quote, card.title);
+        cardImage.alt = card.certificate ? '大貞人證書' : quoteText(card.quote, card.title);
+        cardTurn.hidden = Boolean(card.certificate);
+        // 集到 8 種卜兆的人，圖卡可以換成龜甲底
+        cardShell.hidden = Boolean(card.certificate) || Object.keys(collectedOmens()).length < 8;
+        cardShell.textContent = card.shell ? '改為梅枝底' : '改為龜甲底';
         cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
         cardTurn.textContent = card.vertical ? '改為橫排' : '改為直排';
         return true;
@@ -1544,6 +1571,11 @@ async function drawCard() {
         return false;
     }
 }
+const cardShell = document.getElementById('card-shell');
+cardShell.addEventListener('click', () => {
+    card.shell = !card.shell;
+    drawCard();
+});
 cardTurn.addEventListener('click', () => {
     card.vertical = !card.vertical;
     drawCard();

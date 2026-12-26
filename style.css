@@ -627,6 +627,9 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .omen-grid .missing path { stroke: var(--text); opacity: .13; }
 .omen-grid .missing span { color: var(--muted); font-weight: 400; }
 .omen-reward { margin-top: 1.5rem; }
+.omen-reward p { margin: .6rem 0; }
+.omen-next { color: var(--muted); }
+.omen-reward [aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
 /* 尋他 */
 .seek-intro { max-width: 34rem; }
 .seek-list li { padding: .9rem 0; border-top: 1px solid var(--line); }

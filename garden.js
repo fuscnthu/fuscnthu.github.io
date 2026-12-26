@@ -83,6 +83,8 @@ function newPetal(anywhere) {
     };
 }
 
+let look = localStorage.getItem('petalLook'); // 圖鑑集到 4 種之後可以換：snow 飄雪、gold 金箔
+addEventListener('petallook', () => { look = localStorage.getItem('petalLook'); });
 let small = false; // 手機：花瓣少一點、小一點、淡一點
 let width = 0;
 let height = 0;
@@ -120,12 +122,27 @@ function drawPetals(time) {
         pen.translate(petal.x, petal.y);
         pen.rotate(petal.turn);
         pen.scale(petal.size / 10, petal.size / 10 * (.55 + .45 * Math.abs(Math.sin(petal.phase * .8)))); // 翻面時看起來變扁
-        pen.fillStyle = colors[petal.shade];
         pen.beginPath();
-        pen.moveTo(0, 10);
-        pen.bezierCurveTo(-6, 8, -10, 2, -9, -3);
-        pen.bezierCurveTo(-8, -11, 8, -11, 9, -3);
-        pen.bezierCurveTo(10, 2, 6, 8, 0, 10); // 梅花瓣是圓的，沒有缺口
+        if (look === 'snow') { // 圖鑑的獎勵：飄雪
+            pen.fillStyle = '#ffffff';
+            pen.strokeStyle = 'rgb(110 140 135 / .55)';
+            pen.lineWidth = 1.2;
+            pen.arc(0, 0, 6, 0, 6.3);
+            pen.stroke();
+        } else if (look === 'gold') { // 圖鑑的獎勵：金箔
+            pen.fillStyle = petal.shade === '--petal' ? '#d6ad3c' : '#f2d98a';
+            pen.moveTo(-9, -6);
+            pen.lineTo(7, -9);
+            pen.lineTo(10, 5);
+            pen.lineTo(-4, 9);
+            pen.closePath();
+        } else {
+            pen.fillStyle = colors[petal.shade];
+            pen.moveTo(0, 10);
+            pen.bezierCurveTo(-6, 8, -10, 2, -9, -3);
+            pen.bezierCurveTo(-8, -11, 8, -11, 9, -3);
+            pen.bezierCurveTo(10, 2, 6, 8, 0, 10); // 梅花瓣是圓的，沒有缺口
+        }
         pen.fill();
         pen.restore();
     });

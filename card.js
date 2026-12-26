@@ -64,7 +64,70 @@ function columnsOf(text, roomAt) {
 }
 
 // vertical：字直排（預設）或橫排。兩種的梅枝一樣，字和落款的位置不同
-export async function makeCard({ text: quote, title, chineseDate, vertical = true }) {
+// 龜的腹甲（卜兆圖鑑的獎勵）：shell 是 { plate, seams } 兩條路徑，原本畫在 200×280 的框裡
+function plastron(ctx, shell, x, y, scale, alpha = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#dcbb8a';
+    ctx.fill(new Path2D(shell.plate));
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#6f5a3a';
+    ctx.lineWidth = 2.2;
+    ctx.stroke(new Path2D(shell.plate));
+    ctx.strokeStyle = '#8b7650';
+    ctx.lineWidth = 1.1;
+    ctx.stroke(new Path2D(shell.seams));
+    ctx.restore();
+}
+
+// 集滿十六種卜兆的「大貞人」證書
+export async function makeCertificate({ shell, date }) {
+    const style = getComputedStyle(document.documentElement);
+    const color = name => style.getPropertyValue(name).trim();
+    await Promise.all([`700 60px ${FONT}`, `400 60px ${FONT}`].map(font => document.fonts.load(font, '大貞人集滿十六種卜兆浮言亂語' + date)).concat(document.fonts.ready)).catch(() => {});
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color('--paper');
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.strokeStyle = color('--line');
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, WIDTH - 72, HEIGHT - 72);
+    ctx.strokeRect(46, 46, WIDTH - 92, HEIGHT - 92);
+    plastron(ctx, shell, 150, 250, 3.1);
+    // 甲上一道卜兆
+    ctx.strokeStyle = '#2b1a10';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(360, 610); ctx.lineTo(368, 680); ctx.lineTo(356, 740); ctx.lineTo(364, 810);
+    ctx.moveTo(362, 700); ctx.lineTo(410, 690); ctx.lineTo(456, 664);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const column = (words, x, y, size, weight, fill) => {
+        ctx.font = `${weight} ${size}px ${FONT}`;
+        ctx.fillStyle = fill;
+        [...words].forEach((char, j) => drawChar(ctx, char, x, y + size / 2 + j * size * 1.14, size));
+    };
+    column('大貞人', WIDTH - 190, 190, 170, 700, color('--text'));
+    column('集滿十六種卜兆', WIDTH - 330, 200, 46, 400, color('--muted'));
+    column(date, 130, 150, 34, 400, color('--muted'));
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 40px ${FONT}`;
+    ctx.fillStyle = color('--text');
+    ctx.fillText('浮言亂語', WIDTH - 80, HEIGHT - 126);
+    ctx.font = `400 26px ${FONT}`;
+    ctx.fillStyle = color('--muted');
+    ctx.fillText('fuscnthu.github.io', WIDTH - 80, HEIGHT - 76);
+    return canvas;
+}
+
+export async function makeCard({ text: quote, title, chineseDate, vertical = true, shell = null }) {
     // 句子裡的日期直排時改成國字
     const text = !vertical ? quote : quote.replace(/(\d{4})\s*[·．.\/-]\s*(\d{1,2})\s*[·．.\/-]\s*(\d{1,2})/g, (all, ...parts) => chineseDate(parts.slice(0, 3).join('-')));
     const style = getComputedStyle(document.documentElement);
@@ -84,7 +147,8 @@ export async function makeCard({ text: quote, title, chineseDate, vertical = tru
     ctx.lineWidth = 2;
     ctx.strokeRect(36, 36, WIDTH - 72, HEIGHT - 72);
     ctx.strokeRect(46, 46, WIDTH - 92, HEIGHT - 92);
-    branch(ctx);
+    if (shell) plastron(ctx, shell, -60, HEIGHT - 820, 2.6, .5);
+    else branch(ctx);
 
     if (!vertical) {
         // 橫排：字在上半、靠左對齊，落款在右下角
