@@ -1,4 +1,4 @@
-import { plantGarden } from './garden.js?v=7';
+import { plantGarden } from './garden.js?v=8';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
@@ -1169,47 +1169,104 @@ async function route() {
 }
 
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
-// 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出「卜」形的兆紋，「卜」的一聲
-const ORACLE = `
+// 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出兆紋，「卜」的一聲
+const SHELL = '<path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/><path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230"/>';
+// 背面十二組鑽鑿的位置（鑿槽的中心）；左右對稱，圓凹都在鑿槽靠中縫的那一側
+const PITS = [[92, 121], [92, 150], [150, 121], [150, 150], [206, 120], [206, 144]].flatMap(([y, x]) => [{ x, y }, { x: 200 - x, y }]);
+// 兆紋的十六種形狀。直的是主幹（照鑿槽裂），其他是兆枝（往圓凹那邊裂）；x 往中縫為正，放到另外半邊時左右相反
+const TRUNK = [[0, -15], [0, 15]];
+const WAVE = Array.from({ length: 11 }, (_, i) => [i * 1.5, i % 2 ? -1.1 : 1.1]);
+const OMENS = [
+    { trunks: [TRUNK], twigs: [[[0, 0], [15, 0]]] },
+    { trunks: [TRUNK], twigs: [[[0, 0], [15, -6]]] },
+    { trunks: [TRUNK], twigs: [[[0, -2], [15, 5]]] },
+    { trunks: [TRUNK], twigs: [[[0, 0], [10, -3], [15, 2]]] },
+    { trunks: [TRUNK], twigs: [[[0, 0], [11, 3], [15, -1]]] },
+    { trunks: [TRUNK], twigs: [[[0, 0], [11, 0], [15, -3]], [[11, 0], [15, 3]]] },
+    { trunks: [TRUNK], twigs: [[[0, -2], [15, 5]], [[8, 2], [12, -3]]] },
+    { trunks: [TRUNK], twigs: [[[0, 2], [15, -2]], [[11, -1], [12, -9]], [[11.5, -5], [8, -8]]] },
+    { trunks: [TRUNK], twigs: [[[-8, 1], [8, -1]]] },
+    { trunks: [TRUNK], twigs: [[[0, -3], [-9, 2]], [[0, -3], [10, 0]]] },
+    { trunks: [TRUNK], twigs: [WAVE], plain: true },
+    { trunks: [TRUNK, [[10, -15], [10, 15]]], twigs: [[[0, 0], [10, 0]]] },
+    { trunks: [TRUNK, [[9, -12], [9, 15]]], twigs: [[[0, 1], [9, 1]], [[9, 1], [17, -5]]] },
+    { trunks: [[[0, -10], [0, 12]], [[7, -14], [7, 14]]], twigs: [], rare: true },
+    { trunks: [TRUNK], twigs: [], rare: true },
+    { trunks: [[[0, -15], [0, 11], [-2, 14], [-5, 14]]], twigs: [], rare: true }
+];
+// 把幾個點連成一條裂痕：每段中間稍微歪一下，才不會像尺畫的
+function crackPath(points, at, side, plain) {
+    const spot = ([x, y]) => `${(at.x + x * side * 1.35).toFixed(1)} ${(at.y + y * 1.35).toFixed(1)}`;
+    const all = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+        const [x0, y0] = points[i - 1];
+        const [x1, y1] = points[i];
+        const length = Math.hypot(x1 - x0, y1 - y0);
+        if (!plain && length > 6) {
+            const bend = (i % 2 ? 1 : -1) * .9;
+            all.push([(x0 * 2 + x1) / 3 - (y1 - y0) / length * bend, (y0 * 2 + y1) / 3 + (x1 - x0) / length * bend]);
+            all.push([(x0 + x1 * 2) / 3 + (y1 - y0) / length * bend, (y0 + y1 * 2) / 3 - (x1 - x0) / length * bend]);
+        }
+        all.push(points[i]);
+    }
+    return 'M' + all.map(spot).join('L');
+}
+let lastOmen = -1;
+function oracleScene() {
+    // 少見的幾種（看不出卜字的）出現機會小一點；不連續兩次一樣
+    let omen;
+    do omen = Math.floor(Math.random() * OMENS.length);
+    while (omen === lastOmen || (OMENS[omen].rare && Math.random() < .6));
+    lastOmen = omen;
+    const { trunks, twigs, plain } = OMENS[omen];
+    const pit = PITS[Math.floor(Math.random() * PITS.length)];
+    const inward = pit.x > 100 ? -1 : 1; // 背面：圓凹在鑿槽靠中縫的一側
+    const burn = { x: pit.x + inward * 8.5, y: pit.y };
+    const front = { x: 200 - pit.x, y: pit.y }; // 翻到正面，左右相反
+    const side = front.x > 100 ? -1 : 1; // 兆枝朝中縫
+    const pits = PITS.map(({ x, y }) => `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="9.5"/><circle cx="${x + (x > 100 ? -1 : 1) * 8.5}" cy="${y}" r="5"/>`).join('');
+    const { x, y } = burn;
+    return `
     <svg viewBox="0 0 304 280" aria-hidden="true">
         <g class="oracle-back">
-            <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
-            <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230"/>
-            <g class="oracle-pits"><ellipse cx="121" cy="92" rx="3.2" ry="9.5"/><circle cx="112.5" cy="92" r="5"/><ellipse cx="79" cy="92" rx="3.2" ry="9.5"/><circle cx="87.5" cy="92" r="5"/><ellipse cx="150" cy="92" rx="3.2" ry="9.5"/><circle cx="141.5" cy="92" r="5"/><ellipse cx="50" cy="92" rx="3.2" ry="9.5"/><circle cx="58.5" cy="92" r="5"/><ellipse cx="121" cy="150" rx="3.2" ry="9.5"/><circle cx="112.5" cy="150" r="5"/><ellipse cx="79" cy="150" rx="3.2" ry="9.5"/><circle cx="87.5" cy="150" r="5"/><ellipse cx="150" cy="150" rx="3.2" ry="9.5"/><circle cx="141.5" cy="150" r="5"/><ellipse cx="50" cy="150" rx="3.2" ry="9.5"/><circle cx="58.5" cy="150" r="5"/><ellipse cx="120" cy="206" rx="3.2" ry="9.5"/><circle cx="111.5" cy="206" r="5"/><ellipse cx="80" cy="206" rx="3.2" ry="9.5"/><circle cx="88.5" cy="206" r="5"/><ellipse cx="144" cy="206" rx="3.2" ry="9.5"/><circle cx="135.5" cy="206" r="5"/><ellipse cx="56" cy="206" rx="3.2" ry="9.5"/><circle cx="64.5" cy="206" r="5"/></g>
-            <circle class="oracle-char" cx="141.5" cy="150" r="7"/>
-            <circle class="oracle-glow" cx="141.5" cy="150" r="5.5"/>
-            <path class="oracle-smoke" pathLength="1" d="M141 144C133 130 149 120 141 106C134 94 148 84 142 70"/>
-            <g class="oracle-incense"><path d="M142 151L224 262"/><circle cx="142" cy="151" r="4.6"/></g>
+            ${SHELL}
+            <g class="oracle-pits">${pits}</g>
+            <circle class="oracle-char" cx="${x}" cy="${y}" r="7"/>
+            <circle class="oracle-glow" cx="${x}" cy="${y}" r="5.5"/>
+            <path class="oracle-smoke" pathLength="1" d="M${x} ${y - 6}c-8 -14 8 -24 0 -38c-7 -12 7 -22 1 -36"/>
+            <g class="oracle-incense"><path d="M${x + .5} ${y + 1}l82 111"/><circle cx="${x + .5}" cy="${y + 1}" r="4.6"/></g>
         </g>
         <g class="oracle-front">
-            <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
-            <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230"/>
+            ${SHELL}
             <g class="oracle-spots"><circle cx="60" cy="100" r="2"/><circle cx="142" cy="78" r="1.5"/><circle cx="118" cy="200" r="2.2"/><circle cx="84" cy="168" r="1.4"/><circle cx="150" cy="140" r="1.8"/><circle cx="76" cy="226" r="1.6"/><circle cx="112" cy="36" r="1.5"/></g>
-            <path class="oracle-crack" pathLength="1" d="M49 135L51 145L49 154L50 165"/>
-            <path class="oracle-crack late" pathLength="1" d="M50 149L57 147L64 143"/>
+            ${trunks.map(points => `<path class="oracle-crack" pathLength="1" d="${crackPath(points, front, side)}"/>`).join('')}
+            ${twigs.map(points => `<path class="oracle-crack late" pathLength="1" d="${crackPath(points, front, side, plain)}"/>`).join('')}
         </g>
         <g class="oracle-pop"><path d="M204 96L191 106L204 116"/><text x="252" y="106" text-anchor="middle">卜</text></g>
     </svg>`;
+}
 let rolling = null;
 function rollDice() {
     if (rolling) return rolling(); // 再按一次就跳過動畫
     const target = pickRandom([...ofType('novel'), ...ofType('document')].filter(item => item.path !== currentPath));
     if (!target) return;
     const leave = () => { location.href = itemLink(target); };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return leave();
+    // 裝置設了「減少動態效果」的人看簡單版：不翻面、不抖，裂紋和「卜」淡淡浮出來
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     fetch(encodePath(target.path)).catch(() => {}); // 動畫時先把那一篇抓起來
     const stage = document.createElement('div');
-    stage.className = 'oracle';
-    stage.innerHTML = ORACLE;
+    stage.className = calm ? 'oracle calm' : 'oracle';
+    stage.innerHTML = oracleScene();
     document.body.append(stage);
-    const timer = setTimeout(() => rolling(), 2200);
+    const timer = setTimeout(() => rolling(), calm ? 1700 : 2200);
     rolling = () => {
         clearTimeout(timer);
         rolling = null;
         stage.remove();
         leave();
     };
-    stage.addEventListener('click', () => rolling());
+    const shown = Date.now();
+    stage.addEventListener('click', () => { if (Date.now() - shown > 400) rolling(); }); // 手機有時一次點擊會算成兩下，剛出現時不當成跳過
 }
 
 function closeMenu() {

@@ -73,7 +73,7 @@ function newPetal(anywhere) {
     return {
         x: Math.random() * innerWidth,
         y: anywhere ? Math.random() * innerHeight : -20,
-        size: 7 + Math.random() * 7,
+        size: (7 + Math.random() * 7) * (small ? .7 : 1),
         fall: 18 + Math.random() * 22,
         drift: 6 + Math.random() * 14,
         phase: Math.random() * 6.28,
@@ -83,12 +83,24 @@ function newPetal(anywhere) {
     };
 }
 
+let small = false; // 手機：花瓣少一點、小一點、淡一點
+let width = 0;
+let height = 0;
 function resizePetals() {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = innerWidth * ratio;
-    canvas.height = innerHeight * ratio;
+    // 手機捲動時網址列收起來會一直觸發 resize；只是高度變一點就不重做畫布（重做很吃力，還會閃）
+    if (innerWidth === width && Math.abs(innerHeight - height) < 160) return;
+    width = innerWidth;
+    height = innerHeight;
+    small = width <= 800;
+    canvas.classList.toggle('small', small);
+    const ratio = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+    const tall = height + (small ? 160 : 0); // 多留一截給收起來的網址列
+    canvas.width = width * ratio;
+    canvas.height = tall * ratio;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${tall}px`;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const count = Math.round(Math.min(22, Math.max(9, innerWidth / 60)));
+    const count = small ? 6 : Math.round(Math.min(22, Math.max(9, innerWidth / 60)));
     petals = Array.from({ length: count }, (_, i) => petals[i] || newPetal(true));
 }
 
@@ -97,7 +109,7 @@ function drawPetals(time) {
     lastTime = time;
     const style = getComputedStyle(document.documentElement);
     const colors = { '--petal': style.getPropertyValue('--petal'), '--petal-light': style.getPropertyValue('--petal-light') };
-    pen.clearRect(0, 0, innerWidth, innerHeight);
+    pen.clearRect(0, 0, width, height + 160);
     petals.forEach((petal, i) => {
         petal.phase += step;
         petal.turn += petal.spin * step;
@@ -136,6 +148,25 @@ export function plantGarden() {
     document.body.append(canvas);
     resizePetals();
     addEventListener('resize', resizePetals);
+    // 手機捲動時花瓣先收起來、也不畫，停下來再淡淡出現
+    let settle = 0;
+    addEventListener('scroll', () => {
+        if (!small || !petalsOn()) return;
+        if (!settle) {
+            canvas.classList.add('scrolling');
+            cancelAnimationFrame(frame);
+        }
+        clearTimeout(settle);
+        settle = setTimeout(() => {
+            settle = 0;
+            canvas.classList.remove('scrolling');
+            if (petalsOn()) {
+                cancelAnimationFrame(frame);
+                lastTime = performance.now();
+                drawPetals(lastTime);
+            }
+        }, 250);
+    }, { passive: true });
 
     const button = document.getElementById('petals-button');
     button.addEventListener('click', () => {

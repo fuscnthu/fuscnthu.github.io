@@ -180,10 +180,15 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .oracle-glow { fill: #ff4a1a; opacity: 0; filter: blur(1.5px); animation: oracle-glow 2s linear forwards; }
 .oracle-char { fill: #2b1a10; opacity: 0; animation: oracle-char 2s linear forwards; }
 .oracle-smoke { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-linecap: round; opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-smoke 2s linear forwards; }
-.oracle-crack { fill: none; stroke: #2b1a10; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .16s ease-out 1.32s forwards; }
-.oracle-crack.late { animation-delay: 1.46s; animation-duration: .1s; }
+.oracle-crack { fill: none; stroke: #2b1a10; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .16s ease-out 1.32s forwards; }
+.oracle-crack.late { stroke-width: 1.7; animation-delay: 1.46s; animation-duration: .1s; }
 .oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 104px var(--serif); opacity: 0; transform-origin: 240px 70px; animation: oracle-pop .2s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards, oracle-shake .13s ease-in-out 1.66s 2; }
 .oracle-pop path { fill: none; stroke: var(--text); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; paint-order: normal; filter: drop-shadow(0 0 2px var(--bg)); } /* 「<」：對話框的小尾巴，在卜的左下角，尖端朝龜甲 */
+.oracle.calm .oracle-back { display: none; }
+.oracle.calm .oracle-front { transform: none; animation: none; }
+.oracle.calm .oracle-crack { stroke-dashoffset: 0; opacity: 0; animation: oracle-fade .5s ease-out .25s forwards; }
+.oracle.calm .oracle-pop { transform: rotate(8deg); animation: oracle-fade .5s ease-out .6s forwards; }
+@keyframes oracle-fade { to { opacity: 1; } }
 @keyframes oracle-in { from { opacity: 0; } }
 @keyframes oracle-back { 0%, 50% { transform: none; } 57%, 100% { transform: scaleX(0); } }
 @keyframes oracle-front { 0%, 57% { transform: scaleX(0); } 64%, 100% { transform: none; } }
@@ -324,7 +329,9 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .g-grass { fill: var(--hill); }
 .g-fallen { fill: var(--petal); }
 /* 首頁飄在最上層；其他頁面飄在文字後面，不干擾閱讀 */
-.petals { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; opacity: .8; }
+.petals { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; opacity: .8; transition: opacity .25s; }
+.petals.small { opacity: .5; } /* 手機：淡一點 */
+.petals.scrolling { opacity: 0; transition: none; } /* 手機捲動時先收起來，手機來不及畫會留下一條一條的殘影 */
 .at-home .petals { z-index: 5; }
 
 /* ---------- 列表 ---------- */
@@ -728,4 +735,10 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
     .book.vertical .sheet { padding-left: 6px; }
     .book .page { padding: 2rem 1rem 2rem 1.5rem; padding-inline: calc(1.5rem + mod(100% - 2.5rem, var(--cell)) / 2) calc(1rem + mod(100% - 2.5rem, var(--cell)) / 2); }
     .book.vertical .page { height: calc(round(down, 100dvh - var(--topbar-height) - 11rem, var(--cell)) + 3rem); padding: 1.5rem 1.75rem 1.5rem 1.25rem; }
+}
+
+/* 手機：宣紙雲紋不用即時算的雜訊（很吃力，捲動時會來不及畫、整片空白），改用一張現成的小圖 */
+@media (max-width: 800px) {
+    :root { --fibre: url("textures/fibre-light.png") 0 0 / 480px 480px; }
+    [data-theme="dark"] { --fibre: url("textures/fibre-dark.png") 0 0 / 480px 480px; }
 }
