@@ -66,24 +66,30 @@ async function loadJson(file) {
     if (!response.ok) throw new Error(`讀不到 ${file}`);
     return response.json();
 }
-const loadItems = async () => (await loadJson('metadata.json')).map(normalizeItem);
-
-// 使用者自己寫的清單檔，取出每一行「- 」後面的字；讀不到就當作沒寫
-async function loadList(file) {
-    const response = await early(file).catch(() => null);
-    const text = response?.ok ? await response.text() : '';
-    return [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
-}
-const loadPicks = () => loadList('精選推薦.md');
-// 故事集簡介.md 的每一行是「名稱：簡介」
-const loadBlurbs = async () => new Map((await loadList('故事集簡介.md')).filter(line => line.includes('：'))
-    .map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
-
-// 尋他.md：「- 找：字、字」是要找的字，「- 不算：句子」是抓到但其實不是在寫他的
-async function loadSeek() {
-    const lines = await loadList('尋他.md');
+// 網站一開始要用的四個檔：文章清單，和三個使用者自己寫的清單檔
+const SITE_FILES = ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md'];
+// 清單檔取出每一行「- 」後面的字
+const listOf = text => [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
+function useSiteData([metadata, blurbText, pickText, seekText]) {
+    items = JSON.parse(metadata).map(normalizeItem);
+    // 故事集簡介.md 的每一行是「名稱：簡介」
+    blurbs = new Map(listOf(blurbText).filter(line => line.includes('：')).map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
+    picks = listOf(pickText);
+    // 尋他.md：「- 找：字、字」是要找的字，「- 不算：句子」是抓到但其實不是在寫他的
+    const lines = listOf(seekText);
     const after = label => lines.filter(line => line.startsWith(label)).map(line => line.slice(label.length).trim());
-    return { words: after('找：').flatMap(line => line.split(/[、，\s]+/)).filter(Boolean), skip: after('不算：').map(line => line.replace(/\s/g, '')) };
+    seek = { words: after('找：').flatMap(line => line.split(/[、，\s]+/)).filter(Boolean), skip: after('不算：').map(line => line.replace(/\s/g, '')) };
+    document.querySelector('[data-seek]').hidden = !seek.words.length;
+}
+// 上次讀到的先存在讀者的瀏覽器，下次一打開就能先用
+function savedSiteData() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('siteData'));
+        return Array.isArray(saved) && saved.length === SITE_FILES.length && saved.every(text => typeof text === 'string') ? saved : null;
+    } catch { return null; }
+}
+function saveSiteData(texts) {
+    try { localStorage.setItem('siteData', JSON.stringify(texts)); } catch { /* 存不下就算了，下次照常用抓的 */ }
 }
 
 // ---------- 設定預設藏起來 ----------
@@ -273,7 +279,7 @@ function renderHome() {
             <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice">擲一次骰子</button>。</p>
             </div>
         </div>
-        ${resumeBox()}
+        ${(() => { try { return resumeBox(); } catch (error) { console.error(error); return ''; } })()}
         <div class="home-grid">
             <div>
                 ${featured.length ? box('精選推薦', featured.map(novel => `
@@ -1456,11 +1462,56 @@ topbarParts.forEach(element => topbarObserver.observe(element));
 document.fonts.addEventListener('loadingdone', fitScreen);
 addEventListener('load', fitScreen);
 try {
-    [items, blurbs, picks, seek] = await Promise.all([loadItems(), loadBlurbs(), loadPicks(), loadSeek()]);
-    document.querySelector('[data-seek]').hidden = !seek.words.length;
-    window.addEventListener('hashchange', route);
-    await route();
-    callStickman();
+    // 先用上次存的資料把畫面排出來，同時在背後抓最新的；有變就換上新的，所以作者更新後重新整理一次就看得到
+    const saved = savedSiteData();
+    const fresh = Promise.all(SITE_FILES.map(async (file, i) => {
+        const response = await early(file).catch(() => null);
+        if (response?.ok) return response.text();
+        if (i === 0 && !saved) throw new Error(`讀不到 ${file}`);
+        return saved?.[i] ?? ''; // 清單檔讀不到就當作沒寫
+    }));
+    // 換頁出錯時不要默默停在舊畫面
+    const go = () => route().catch(error => {
+        console.error(error);
+        setPage('', '<h1>這一頁沒有排出來</h1><p>請重新整理再試一次。</p>');
+    });
+    // 按瀏覽器的上一頁時，網址變了但瀏覽器不一定會通知「# 後面變了」，所以兩種通知都聽；同一個網址只排一次
+    let shownAt = '';
+    const arrive = () => {
+        if (location.href === shownAt) return;
+        go().then(() => { shownAt = location.href; });
+    };
+    window.addEventListener('hashchange', arrive);
+    window.addEventListener('popstate', arrive);
+    // 點的連結就是現在的網址時（例如已經在首頁又按站名），網址不會變，自己重排一次並回到最上面
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href^="#/"]');
+        if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || link.target) return;
+        if (link.hash !== (location.hash || '#/') && !(link.hash === '#/' && !currentPath)) return;
+        if (link.dataset.find || link.dataset.resume) return;
+        event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        go().then(() => { shownAt = location.href; });
+    });
+    if (saved) {
+        useSiteData(saved);
+        await route();
+        callStickman();
+        const texts = await fresh;
+        if (texts.some((text, i) => text !== saved[i])) {
+            saveSiteData(texts);
+            useSiteData(texts);
+            // 正在看文章就不打斷，只更新左邊的清單
+            if (content.querySelector('.reader')) renderSidebar();
+            else await route();
+        }
+    } else {
+        const texts = await fresh;
+        saveSiteData(texts);
+        useSiteData(texts);
+        await route();
+        callStickman();
+    }
 } catch (error) {
     console.error(error);
     setPage('', '<h1>網站資料載入失敗</h1><p>請重新整理再試一次。</p>');

@@ -30,7 +30,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- 字型表很大，不擋畫面：先用手機電腦本來的字，載好再換上 -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" media="print" onload="this.media='all'">
+    <script>
+        // 第一次來：字型表不擋畫面，載好再換上。來過的人瀏覽器裡已經有了，直接用，重新整理時字才不會先跳一下
+        (function () {
+            var sheet = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap"';
+            var seen = false;
+            try { seen = localStorage.getItem('fontsSeen') === '1'; } catch (error) {}
+            document.write(seen ? sheet + '>' : sheet + ' media="print" onload="this.media=\'all\';try{localStorage.setItem(\'fontsSeen\',\'1\')}catch(e){}">');
+        })();
+    </script>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap"></noscript>
     <script>
         // 文章清單先抓，不用等程式載完
@@ -41,7 +49,7 @@
         });
     </script>
     <!-- 程式一起抓，不要一個等一個。這裡的 v=數字 要和 script.js 開頭 import 的一樣 -->
-    <link rel="modulepreload" href="script.js?v=92">
+    <link rel="modulepreload" href="script.js?v=94">
     <link rel="modulepreload" href="garden.js?v=7">
     <link rel="modulepreload" href="plum.js?v=3">
     <link rel="modulepreload" href="poem-tones.js?v=13">
@@ -100,6 +108,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=92"></script>
+    <script type="module" src="script.js?v=94"></script>
 </body>
 </html>
