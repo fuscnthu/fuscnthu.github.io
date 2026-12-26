@@ -137,7 +137,7 @@ function calmAct() {
     else { act = seat('palm'); const next = act.next; act.next = () => ({ ...next(), hold: true, length: 11 + Math.random() * 3 }); act.hold = true; }
 }
 // 岸邊哪棵柳樹垂下來的長柳條，站在船上伸手摸得到：回傳要站的位置和面向哪邊；摸不到就沒有
-const HAND = [15, -35.5]; // 伸手時手的位置（船的座標，相對於站的地方）
+const HAND = [10.5, -35.5]; // 伸手時手的位置（船的座標，相對於站的地方）
 function willowInReach() {
     const trees = [...document.querySelectorAll('.willows svg')];
     if (!trees.length) return null;

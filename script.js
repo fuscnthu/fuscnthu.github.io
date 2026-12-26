@@ -2,7 +2,7 @@ import { plantGarden } from './garden.js?v=17';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
-import { callStickman, YANG_HEAD } from './stickman.js?v=30';
+import { callStickman, YANG_HEAD } from './stickman.js?v=32';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 import { festivalsOn, noBirthdayToday } from './festival.js?v=2';
 
@@ -1060,9 +1060,9 @@ async function renderAbout(id) {
     setPage('自我介紹', `<div class="about-page">
         ${document.documentElement.dataset.look === 'sanglin' ? `<div class="lounger court">
             <p><span class="clause">自己看。</span></p>
-            <svg viewBox="-28 -78 60 80" aria-hidden="true"><path class="y-robe" d="M-19 0Q-22 -14 -9 -19H9Q22 -14 19 0Z"/><path class="y-fold" d="M-9 -19Q-15 -12 -13 -4M9 -19Q15 -12 13 -4"/><path class="y-hemband" d="M-20.300 -4.500Q0 -2 20.300 -4.500L19 0H-19Z"/><path class="y-pleat" d="M-14.500 -3.500v3.500M-9.500 -3v3M-4.800 -2.800v2.800M0 -2.700v2.700M4.800 -2.800v2.800M9.500 -3v3M14.500 -3.500v3.500"/><path class="y-robe" d="M-9 -30.500Q0 -34 9 -30.500L8 -16H-8Z"/><ellipse class="y-shade" cx="0" cy="-31" rx="8.500" ry="3"/><path class="y-collar" d="M-4.500 -32.500L1 -23L5.500 -32.500"/><path class="y-sash" stroke-width="2.600" d="M-2.800 -15L-5 -5M2.300 -15L6 -5"/><path class="y-sash" stroke-width="2.800" stroke-linecap="butt" d="M-7.800 -15H7.800"/><path class="y-belt" stroke-width="3.200" d="M-8.200 -18H8.200"/><path class="y-studs" d="M-6.500 -18H7"/><path class="y-cord" stroke-width=".9" d="M0 -14.500q-3.200 3 0 4q3.200 -1 0 -4M0 -14.500l-1.600 6.500M0 -14.500l2.200 6.500"/>
+            <svg viewBox="-28 -78 60 80" aria-hidden="true"><path class="y-robe" d="M-19 0Q-22 -14 -9 -19H9Q22 -14 19 0Z"/><path class="y-fold" d="M-9 -19Q-15 -12 -13 -4M9 -19Q15 -12 13 -4"/><path class="y-hemband" d="M-20.300 -4.500Q0 -2 20.300 -4.500L19 0H-19Z"/><path class="y-pleat" d="M-14.500 -3.500v3.500M-9.500 -3v3M-4.800 -2.800v2.800M0 -2.700v2.700M4.800 -2.800v2.800M9.500 -3v3M14.500 -3.500v3.500"/><path class="y-robe" d="M-9 -30.500Q0 -34 9 -30.500L8 -16H-8Z"/><ellipse class="y-shade" cx="0" cy="-31" rx="8.500" ry="3"/><path class="y-collar" d="M-4.500 -32.500L1 -23L5.500 -32.500"/><path class="y-sash" stroke-width="2.600" d="M-2.800 -15L-5 -5M2.300 -15L6 -5"/><path class="y-sash" stroke-width="2.800" stroke-linecap="butt" d="M-7.800 -15H7.800"/><path class="y-belt" stroke-width="3.200" d="M-8.200 -18H8.200"/><path class="y-studs" d="M-6.500 -18H7"/><path class="y-cord" stroke-width=".9" d="M0 -13.500Q-5 -17 -5 -13.500Q-5 -10 0 -13.500Q5 -17 5 -13.500Q5 -10 0 -13.500M0 -13.500l-1.800 5M0 -13.500l1.800 5"/>
             <path class="y-robe" d="M-8.500 -30L-17 -18Q-18.500 -9 -11.500 -10.500L-6 -31.500Z"/><path class="y-fold" d="M-16 -17.500Q-13 -15.500 -11.500 -18"/><path class="y-hemband" d="M-10.800 -33L-5.500 -32L-6.300 -28.500L-11.800 -29.800Z"/>
-            <path class="y-robe" d="M8.500 -30L17.500 -20.500Q20 -10 22.500 -17L22 -34.500L15.500 -35.500L14 -27Z"/><path class="y-fold" d="M17 -21Q19 -20 20.500 -23"/><path class="y-hemband" d="M15.300 -38.500L22.200 -37.500L22 -34L15.500 -35Z"/>
+            <path class="y-robe" d="M6 -31.500Q11.500 -31 13.500 -27.500L15.500 -35.500L22 -34.500L22 -15Q19 -8.500 15.500 -15.500L8 -21Z"/><path class="y-fold" d="M15.500 -15.500Q16.500 -21 14.500 -24"/><path class="y-hemband" d="M15.300 -38.500L22.200 -37.500L22 -34L15.500 -35Z"/>
             <g transform="translate(0 -44) rotate(-5) scale(1.45)">${YANG_HEAD}<path class="y-hair" d="M-7.600 -5.800L-6.800 -1.200L-4.700 -5.500L-2.200 -2.300L-.2 -5.800L2.300 -2.600L4.400 -5.500L6.900 -1.200L7.700 -5.800Z"/></g>
             <circle class="y-hand" cx="-9.300" cy="-34.500" r="2.800"/><circle class="mirror" cx="22.500" cy="-47" r="7.500"/><circle class="mirror-face" cx="22.500" cy="-47" r="5.300"/><path class="mirror-shine" d="M19 -49Q20.500 -52 23.500 -51.500"/><circle class="y-hand" cx="18.800" cy="-39.800" r="2.800"/></svg>
         </div>` : `<div class="lounger">
