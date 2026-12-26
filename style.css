@@ -614,6 +614,19 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .festival p { margin: .2rem 0 .4rem; font: 1.05rem/1.9 var(--serif); }
 .festival:not(:has(p)) { padding-bottom: 0; }
 .festival:not(:has(p)) .heading-row { margin-bottom: 0; box-shadow: none; }
+/* 卜兆圖鑑 */
+.omen-count { max-width: 34rem; }
+.omen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .9rem; margin-top: 1.2rem; }
+.omen-grid li { display: grid; justify-items: center; gap: .3rem; padding: .8rem .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--grain), var(--panel); text-align: center; }
+.omen-grid svg { width: 5.5rem; padding: .3rem; border-radius: 45% 45% 40% 40%; background: #dcbb8a; }
+.omen-grid path { fill: none; stroke: #2b1a10; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.omen-grid path.trunk { stroke-width: 2.2; }
+.omen-grid span { font-weight: 600; }
+.omen-grid small { display: block; color: var(--muted); font-weight: 400; }
+.omen-grid .missing svg { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.omen-grid .missing path { stroke: var(--text); opacity: .13; }
+.omen-grid .missing span { color: var(--muted); font-weight: 400; }
+.omen-reward { margin-top: 1.5rem; }
 /* 尋他 */
 .seek-intro { max-width: 34rem; }
 .seek-list li { padding: .9rem 0; border-top: 1px solid var(--line); }

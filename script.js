@@ -258,7 +258,7 @@ function renderSidebar() {
     };
 
     sidebarList.innerHTML = `
-        <ul>${link('#/', '首頁')}<li><button class="link-button" data-action="dice">隨機帶我去</button></li></ul>
+        <ul>${link('#/', '首頁')}<li><button class="link-button" data-action="dice">隨機帶我去</button></li>${link(pageLink(OMEN_PAGE), OMEN_PAGE)}</ul>
         <div class="heading-row"><h2>故事集</h2>${allNovelsButton()}</div>
         <ul>${textsByCollection().map(([name, list]) => link(collectionLink(name), name, list.length)).join('')}</ul>
         ${isPeeking() ? `<div class="heading-row"><h2>設定</h2>${allPeopleButton()}</div>${settingsTree(ofType('document'))}` : ''}
@@ -989,10 +989,14 @@ function setupTools(tools) {
     fit();
 }
 
-async function renderReader(item, id) {
-    const response = await fetch(encodePath(item.path), { cache: 'no-cache' });
-    if (!response.ok) throw new Error(`讀不到 ${item.path}`);
-    const { fragment, notes } = markdownToFragment(await response.text(), item.path);
+async function renderReader(item, id, given) {
+    let text = given; // 隱藏咚咚的內文是解開亂碼來的，不用再抓
+    if (text === undefined) {
+        const response = await fetch(encodePath(item.path), { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`讀不到 ${item.path}`);
+        text = await response.text();
+    }
+    const { fragment, notes } = markdownToFragment(text, item.path);
     if (id !== renderId) return;
 
     markRhymes(fragment);
@@ -1149,6 +1153,8 @@ async function route() {
     if (!currentPath) renderHome();
     else if (currentPath.startsWith('搜尋/')) await renderSearch(currentPath.slice(3), id);
     else if (currentPath.startsWith('故事集/')) renderCollection(currentPath.slice(4));
+    else if (currentPath === OMEN_PAGE) renderOmens();
+    else if (currentPath === HIDDEN_PAGE) await renderHidden(id);
     else if (currentPath === '圖庫') renderListing('圖庫', ofType('image'), '還沒有圖片。');
     else if (currentPath === '小說') renderAllNovels();
     else if (currentPath === SEEK_PAGE && seek.words.length) await renderSeek(id);
@@ -1218,6 +1224,81 @@ function crackPath(points, at, side, plain) {
     }
     return 'M' + all.map(spot).join('L');
 }
+// 卜兆圖鑑：每按一次「貞」，那次裂出的卜兆就記在讀者自己的瀏覽器裡
+const OMEN_PAGE = '卜兆圖鑑';
+const OMEN_NAMES = ['第一類', '第二類', '第三類', '第四類', '第五類', '第六類 I 型', '第六類 II 型', '第六類 III 型', '第七類 I 型', '第七類 II 型', '第八類', '第九類', '第十類', '第十一類', '第十二類 I 型', '第十二類 II 型'];
+function collectedOmens() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('omens') || '{}');
+        return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    } catch {
+        return {};
+    }
+}
+function collectOmen(omen) {
+    const saved = collectedOmens();
+    saved[omen] = (saved[omen] || 0) + 1;
+    localStorage.setItem('omens', JSON.stringify(saved));
+}
+function renderOmens() {
+    const saved = collectedOmens();
+    const have = OMENS.filter((_, i) => saved[i]).length;
+    const at = { x: 0, y: 0 };
+    setPage(OMEN_PAGE, `
+        <h1>${OMEN_PAGE}</h1>
+        <p class="omen-count">集到 ${have}／${OMENS.length} 種。每<button class="link-button" data-action="dice">貞</button>一次，裂出來的卜兆就會收進這裡。</p>
+        <ul class="omen-grid">${OMENS.map(({ trunks, twigs, plain }, i) => `
+            <li class="${saved[i] ? '' : 'missing'}">
+                <svg viewBox="-30 -27 60 54" role="img" aria-label="${saved[i] ? OMEN_NAMES[i] : '還沒遇到'}">
+                    ${trunks.map(points => `<path class="trunk" d="${crackPath(points, at, 1)}"/>`).join('')}
+                    ${twigs.map(points => `<path d="${crackPath(points, at, 1, plain)}"/>`).join('')}
+                </svg>
+                <span>${saved[i] ? `${OMEN_NAMES[i]}<small>遇過 ${saved[i]} 次</small>` : '？？？'}</span>
+            </li>`).join('')}</ul>
+        <div class="omen-reward"></div>`);
+    // 集滿了，而且作者有放隱藏咚咚，才出現入口
+    if (have === OMENS.length) {
+        fetch(HIDDEN_FILE, { method: 'HEAD' }).then(response => {
+            const reward = content.querySelector('.omen-reward');
+            if (response.ok && reward) reward.innerHTML = `<a class="btn" href="${pageLink(HIDDEN_PAGE)}">集滿了！打開隱藏咚咚</a>`;
+        }).catch(() => {});
+    }
+}
+
+// 隱藏咚咚：放在網站上的是亂碼（scripts/hide_article.py 做的），集滿十六種卜兆才解開
+const HIDDEN_PAGE = `${OMEN_PAGE}/隱藏咚咚`;
+const HIDDEN_FILE = encodeURIComponent('隱藏咚咚.txt');
+const HIDDEN_KEY = '浮言亂語·大貞人';
+async function unscramble(encoded) {
+    const data = Uint8Array.from(atob(encoded.trim()), letter => letter.charCodeAt(0));
+    const key = new TextEncoder().encode(HIDDEN_KEY);
+    for (let block = 0; block * 32 < data.length; block++) {
+        const seed = new Uint8Array(key.length + 4);
+        seed.set(key);
+        new DataView(seed.buffer).setUint32(key.length, block);
+        const mask = new Uint8Array(await crypto.subtle.digest('SHA-256', seed));
+        for (let i = 0; i < 32 && block * 32 + i < data.length; i++) data[block * 32 + i] ^= mask[i];
+    }
+    return new TextDecoder().decode(data);
+}
+async function renderHidden(id) {
+    const saved = collectedOmens();
+    const response = OMENS.every((_, i) => saved[i]) ? await fetch(HIDDEN_FILE, { cache: 'no-cache' }) : null;
+    if (!response?.ok) {
+        location.replace(pageLink(OMEN_PAGE)); // 還沒集滿，或還沒有隱藏咚咚
+        return;
+    }
+    const plain = await unscramble(await response.text());
+    const cut = plain.indexOf('\n');
+    const body = plain.slice(cut + 1);
+    await renderReader({ path: HIDDEN_PAGE, title: plain.slice(0, cut), type: 'novel', tags: [], collections: [], words: body.replace(/\s/g, '').length }, id, body);
+    if (id !== renderId) return;
+    // 它不屬於哪個故事集，「回目錄」和上面的位置都指回圖鑑
+    const back = pageLink(OMEN_PAGE);
+    content.querySelector('.breadcrumb').innerHTML = `<a href="#/">首頁</a> › <a href="${back}">${OMEN_PAGE}</a>`;
+    content.querySelectorAll('.reader-tools a[href]').forEach(link => { link.href = back; });
+}
+
 let lastOmen = -1;
 function oracleScene() {
     // 少見的幾種（看不出卜字的）出現機會小一點；不連續兩次一樣
@@ -1225,6 +1306,7 @@ function oracleScene() {
     do omen = Math.floor(Math.random() * OMENS.length);
     while (omen === lastOmen || (OMENS[omen].rare && Math.random() < .6));
     lastOmen = omen;
+    collectOmen(omen);
     const { trunks, twigs, plain } = OMENS[omen];
     const pit = PITS[Math.floor(Math.random() * PITS.length)];
     const inward = pit.x > 100 ? -1 : 1; // 背面：圓凹在鑿槽靠中縫的一側
