@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>浮言亂語</title>
-    <meta name="description" content="小說、詩詞與各種咚咚，擲一次骰子隨機讀一篇。">
+    <meta name="description" content="小說、詩詞與各種咚咚，卜一卦隨機讀一篇。">
     <!-- 網站圖示：分頁、書籤和手機主畫面都用這張。換圖後把 v=數字 加一 -->
     <link rel="icon" type="image/png" sizes="512x512" href="icon.png?v=2">
     <link rel="apple-touch-icon" href="icon.png?v=2">
@@ -12,7 +12,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="浮言亂語">
     <meta property="og:title" content="浮言亂語">
-    <meta property="og:description" content="小說、詩詞與各種咚咚，擲一次骰子隨機讀一篇。">
+    <meta property="og:description" content="小說、詩詞與各種咚咚，卜一卦隨機讀一篇。">
     <meta property="og:url" content="https://fuscnthu.github.io/">
     <meta property="og:image" content="https://fuscnthu.github.io/s/plum.jpg">
     <meta property="og:image:width" content="1200">
@@ -49,7 +49,7 @@
         });
     </script>
     <!-- 程式一起抓，不要一個等一個。這裡的 v=數字 要和 script.js 開頭 import 的一樣 -->
-    <link rel="modulepreload" href="script.js?v=94">
+    <link rel="modulepreload" href="script.js?v=96">
     <link rel="modulepreload" href="garden.js?v=7">
     <link rel="modulepreload" href="plum.js?v=3">
     <link rel="modulepreload" href="poem-tones.js?v=13">
@@ -57,7 +57,7 @@
     <link rel="modulepreload" href="stickman.js?v=13">
     <link rel="modulepreload" href="stickman-lines.js?v=4">
     <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <link rel="stylesheet" href="style.css?v=74">
+    <link rel="stylesheet" href="style.css?v=76">
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,6 +65,8 @@
             <g class="g-petal"><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(0)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(72)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(144)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(216)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(288)"/></g>
             <circle class="g-heart" r="6"/><g class="g-heart"><circle cx="0" cy="-15" r="2" transform="rotate(0)"/><circle cx="0" cy="-15" r="2" transform="rotate(40)"/><circle cx="0" cy="-15" r="2" transform="rotate(80)"/><circle cx="0" cy="-15" r="2" transform="rotate(120)"/><circle cx="0" cy="-15" r="2" transform="rotate(160)"/><circle cx="0" cy="-15" r="2" transform="rotate(200)"/><circle cx="0" cy="-15" r="2" transform="rotate(240)"/><circle cx="0" cy="-15" r="2" transform="rotate(280)"/><circle cx="0" cy="-15" r="2" transform="rotate(320)"/></g>
         </symbol>
+        <!-- 龜甲上一個「卜」：隨機帶讀者去一篇的按鈕 -->
+        <symbol id="shell" viewBox="0 0 24 24"><path d="M12 1.8C16.6 1.8 20.6 4.6 21.6 8.8C22.6 13.2 20.4 19.4 12 22.4C3.6 19.4 1.4 13.2 2.4 8.8C3.4 4.6 7.4 1.8 12 1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 6.5V18M11 11L15.5 13.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
         <symbol id="fold" viewBox="0 0 16 20"><path d="M8 4L3 10L8 16M13 3V17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="brush" viewBox="0 0 24 24">
             <path d="M20.500 3.500L11.500 12.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>
@@ -81,7 +83,7 @@
             <button class="btn">搜尋</button>
         </form>
         <div class="topbar-actions">
-            <button id="dice-button" class="btn dice-button" title="隨機帶你去讀一篇"><span class="die" aria-hidden="true">⚄</span><span class="dice-label">幸運骰子</span></button>
+            <button id="dice-button" class="btn dice-button" title="卜一卦，隨機帶你去讀一篇"><svg class="die" viewBox="0 0 24 24" aria-hidden="true"><use href="#shell"/></svg><span class="dice-label">卜一卦</span></button>
             <button id="petals-button" class="btn petals-button" aria-label="飄花瓣"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#blossom" x="-50" y="-50" width="100" height="100"/></svg><span class="petals-label">花瓣</span></button>
             <button id="theme-button" class="btn"></button>
         </div>
@@ -108,6 +110,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=94"></script>
+    <script type="module" src="script.js?v=96"></script>
 </body>
 </html>

@@ -261,11 +261,21 @@ function renderSidebar() {
 
 // ---------- 各種頁面 ----------
 
+// 首頁的摘句一次三句；「換一批」照洗好的順序往下拿，整輪拿完才重洗，所以不會馬上重複
+let quoteQueue = [];
+function nextQuotes(quotes) {
+    if (quoteQueue.length < 3) quoteQueue = shuffle(quotes).filter(quote => !quoteQueue.includes(quote.text)).map(quote => quote.text);
+    const batch = quoteQueue.splice(0, 3);
+    return batch.map(text => quotes.find(quote => quote.text === text)).filter(Boolean).map(({ text, novel }) => `
+        <li><span>${escapeHtml(text)}</span><a href="${itemLink(novel)}">《${escapeHtml(novel.title)}》</a><span class="brush-gap">&nbsp;</span><button class="brush-button" data-action="copyQuote" data-title="${escapeHtml(novel.title)}" title="抄下這句" aria-label="抄下這句：${escapeHtml(text)}">${BRUSH}</button></li>`).join('');
+}
+const allQuotes = () => ofType('novel').flatMap(novel => (novel.quotes || []).map(text => ({ text, novel })));
+
 function renderHome() {
     const novels = ofType('novel');
     const featured = picks.map(title => novels.find(novel => novel.title === title)).filter(Boolean);
     const totalWords = novels.reduce((sum, novel) => sum + novel.words, 0);
-    const quotes = novels.flatMap(novel => (novel.quotes || []).map(text => ({ text, novel })));
+    const quotes = allQuotes();
     // 依寫作日期，新的在前；沒填日期的不列
     const latest = novels.filter(novel => novel.written).sort((a, b) => b.written.localeCompare(a.written)).slice(0, 6);
 
@@ -276,7 +286,7 @@ function renderHome() {
             <canvas class="plum" role="img" aria-label="月光下的水墨梅樹"></canvas>
             <div class="welcome-text">
             <h1>歡迎來到浮言亂語</h1>
-            <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice">擲一次骰子</button>。</p>
+            <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice">卜一卦</button>。</p>
             </div>
         </div>
         ${(() => { try { return resumeBox(); } catch (error) { console.error(error); return ''; } })()}
@@ -286,8 +296,7 @@ function renderHome() {
                     <article class="pick"><h3><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a></h3>
                     <p class="excerpt">${escapeHtml(novel.excerpt)}</p>
                     <p><a href="${itemLink(novel)}">閱讀全文</a> <span class="meta">${formatNumber(novel.words)} 字</span></p></article>`).join('')) : ''}
-                ${quotes.length ? box('書中摘句', `<ul class="quotes">${shuffle(quotes).slice(0, 3).map(({ text, novel }) => `
-                    <li><span>${escapeHtml(text)}</span><a href="${itemLink(novel)}">《${escapeHtml(novel.title)}》</a><span class="brush-gap">&nbsp;</span><button class="brush-button" data-action="copyQuote" data-title="${escapeHtml(novel.title)}" title="抄下這句" aria-label="抄下這句：${escapeHtml(text)}">${BRUSH}</button></li>`).join('')}</ul>`) : ''}
+                ${quotes.length ? box('書中摘句', `<ul class="quotes">${nextQuotes(quotes)}</ul>`, quotes.length > 3 ? '<button class="heading-button" data-action="moreQuotes">換一批</button>' : '') : ''}
                 ${box('故事集', bookshelf(), allNovelsButton())}
             </div>
             <div>
@@ -494,7 +503,7 @@ async function renderSearch(query, id) {
     setPage(heading, `
         <h1>${escapeHtml(heading)}</h1>
         ${failed ? '<p>內文暫時搜不到，先列出篇名符合的。重新整理可以再試一次。</p>' : ''}
-        ${found.length ? '' : '<p>找不到符合的內容。換個關鍵字，或擲一次幸運骰子。</p>'}
+        ${found.length ? '' : '<p>找不到符合的內容。換個關鍵字，或卜一卦隨機讀一篇。</p>'}
         ${works.length ? `<ul class="novel-list search-list">${works.map(({ item, lines }) => `
             <li>
                 <a class="novel-title" href="${itemLink(item)}">${escapeHtml(item.title)}</a>
@@ -689,7 +698,7 @@ function applyReaderSettings() {
     // 幾號字寫在 － ＋ 中間，到頭了那顆就不能按
     const group = reader.querySelector('.size-group');
     if (group) {
-        group.querySelector('.size-now').textContent = fontSize();
+        group.querySelector('.size-now').value = fontSize();
         group.querySelector('[data-action="smaller"]').disabled = fontSize() <= MIN_SIZE;
         group.querySelector('[data-action="larger"]').disabled = fontSize() >= MAX_SIZE;
     }
@@ -981,7 +990,7 @@ async function renderReader(item, id) {
                 ${contentsLink(item) ? `<a class="btn" href="${contentsLink(item)}">← 回目錄</a>` : ''}
                 <button class="btn" data-action="direction"></button>
                 <button class="btn" data-action="focus">閱讀模式</button>
-                <span class="btn size-group" role="group" aria-label="字的大小"><button data-action="smaller" aria-label="字縮小">－</button><output class="size-now" aria-live="polite"></output><button data-action="larger" aria-label="字放大">＋</button></span>
+                <span class="btn size-group" role="group" aria-label="字的大小"><button data-action="smaller" aria-label="字縮小">－</button><input class="size-now" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="幾號字，可以直接輸入 14 到 32"><button data-action="larger" aria-label="字放大">＋</button></span>
                 <button class="btn" data-action="tones" hidden>逐字對照</button>
                 <button class="btn" data-action="notes" hidden>邊注</button>
                 ${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}
@@ -1141,19 +1150,42 @@ async function route() {
     else if (item) renderOtherFile(item);
     else if (currentPath.startsWith('小說/') && inFolder.length) location.replace(contentsLink(inFolder[0]));
     else if (inFolder.length) renderListing(currentPath.split('/').pop(), inFolder, '');
-    else setPage('找不到頁面', '<h1>找不到這一頁</h1><p>它可能搬家或改名了。可以<a href="#/">回首頁</a>，或擲一次幸運骰子。</p>');
+    else setPage('找不到頁面', '<h1>找不到這一頁</h1><p>它可能搬家或改名了。可以<a href="#/">回首頁</a>，或卜一卦隨機讀一篇。</p>');
 }
 
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
+// 卜一卦：龜甲被火炙出「卜」字形的裂痕，「卜」的一聲，就帶讀者去抽中的那一篇
+const ORACLE = `
+    <svg viewBox="0 0 160 190" aria-hidden="true">
+        <g class="oracle-fire"><path d="M52 186C40 172 50 160 56 150C60 162 70 166 66 186Z"/><path d="M72 188C58 166 74 152 80 136C88 154 102 166 90 188Z"/><path d="M98 186C92 170 102 162 106 152C112 164 120 172 110 186Z"/></g>
+        <g class="oracle-shell">
+            <path class="oracle-plate" d="M80 12C108 12 132 30 138 56C144 84 130 122 80 140C30 122 16 84 22 56C28 30 52 12 80 12Z"/>
+            <path class="oracle-lines" d="M80 12V140M24 52C50 62 110 62 136 52M26 92C54 84 106 84 134 92M50 20C44 60 46 100 56 130M110 20C116 60 114 100 104 130"/>
+            <path class="oracle-crack" pathLength="1" d="M74 34L77 58L72 80L76 104L73 124"/>
+            <path class="oracle-crack late" pathLength="1" d="M76 70L92 78L108 84"/>
+        </g>
+        <g class="oracle-pop"><path d="M118 4H154Q158 4 158 8V40Q158 44 154 44H136L126 54L128 44H118Q114 44 114 40V8Q114 4 118 4Z"/><text x="136" y="33" text-anchor="middle">卜</text></g>
+    </svg>`;
+let rolling = null;
 function rollDice() {
+    if (rolling) return rolling(); // 再按一次就跳過動畫
     const target = pickRandom([...ofType('novel'), ...ofType('document')].filter(item => item.path !== currentPath));
     if (!target) return;
-    const die = document.querySelector('.die');
-    die.textContent = pickRandom([...'⚀⚁⚂⚃⚄⚅']);
-    die.classList.remove('rolling');
-    void die.offsetWidth; // 讓動畫每次都重新開始
-    die.classList.add('rolling');
-    setTimeout(() => { location.href = itemLink(target); }, 350);
+    const leave = () => { location.href = itemLink(target); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return leave();
+    fetch(encodePath(target.path)).catch(() => {}); // 動畫時先把那一篇抓起來
+    const stage = document.createElement('div');
+    stage.className = 'oracle';
+    stage.innerHTML = ORACLE;
+    document.body.append(stage);
+    const timer = setTimeout(() => rolling(), 1400);
+    rolling = () => {
+        clearTimeout(timer);
+        rolling = null;
+        stage.remove();
+        leave();
+    };
+    stage.addEventListener('click', () => rolling());
 }
 
 function closeMenu() {
@@ -1204,6 +1236,7 @@ function fitScreen() {
 
 const actions = {
     dice: rollDice,
+    moreQuotes: () => { content.querySelector('.quotes').innerHTML = nextQuotes(allQuotes()); },
     peek: togglePeek,
     share: () => copyText(SITE + items.find(item => item.path === currentPath).share, '已複製連結'),
     async copyQuote(button) {
@@ -1253,6 +1286,18 @@ function closeTools() {
     content.querySelector('.reader-tools')?.classList.remove('open');
     content.querySelector('[data-action="more"]')?.setAttribute('aria-expanded', 'false');
 }
+
+// 直接輸入幾號字：按 Enter 或點別處套用，超出範圍用最接近的，亂打就還原
+content.addEventListener('change', event => {
+    if (!event.target.matches('.size-now')) return;
+    const wanted = parseInt(event.target.value, 10);
+    if (Number.isFinite(wanted)) changeFontSize(wanted - fontSize());
+    else event.target.value = fontSize();
+});
+content.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('.size-now')) event.target.blur();
+});
+content.addEventListener('focusin', event => { if (event.target.matches('.size-now')) event.target.select(); });
 
 function changeFontSize(step) {
     keepPosition(() => {
