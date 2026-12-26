@@ -775,17 +775,10 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .lounger .foot { transform-origin: 0 -1px; animation: bob 1.8s ease-in-out infinite; }
 .stickman-home .lounger { display: none; }
 /* 舞桑林外觀時，自我介紹頁是楊廣托著腮、拿一面銅鏡：色塊 Q 版，不描粗線 */
-.lounger.court svg { width: 96px; height: 112px; stroke: #c63d33; }
-[data-theme="dark"] .lounger.court svg { stroke: #e0564a; }
-.lounger.court .crown { fill: #1c1c1f; stroke: #1c1c1f; stroke-width: 1.4; }
-.lounger.court .orb * { stroke-linecap: round; }
-.lounger.court .orb :not([stroke]) { stroke: none; }
-.lounger.court .orb circle { fill: revert-layer; }
-.lounger.court .orb-cloud { fill: #fff7ea; stroke: #e3c9a2; stroke-width: 1.5; }
-.lounger.court .orb-moon { display: none; }
-[data-theme="dark"] .lounger.court .orb-moon { display: block; }
-[data-theme="dark"] .lounger.court .orb-sun { display: none; }
-[data-theme="dark"] .lounger.court .orb-cloud { fill: #e9eefc; stroke: #aeb9e2; }
+.lounger.court { margin-right: 0; }
+.lounger.court p { animation: from-offstage .7s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes from-offstage { from { transform: translateX(calc(100% + 3rem)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lounger.court p { animation: none; } }
 .lounger p { position: relative; margin: 0 0 1.25rem; padding: .3rem .8rem; border: 1px solid var(--muted); border-radius: 12px; background: var(--paper); font-size: 1rem; line-height: 1.6; font-family: var(--serif); }
 .lounger p::after { content: ""; position: absolute; right: -6px; bottom: .7rem; width: 10px; height: 10px; border: 1px solid var(--muted); border-width: 1px 1px 0 0; background: var(--paper); transform: rotate(45deg); }
 @keyframes bob { 50% { transform: rotate(7deg); } }
