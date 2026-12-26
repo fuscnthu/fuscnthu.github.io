@@ -1,29 +1,5 @@
 [
     {
-        "path": "textures/fibre-dark.png",
-        "type": "image",
-        "tags": [
-            "textures",
-            "圖片"
-        ],
-        "description": "關於 fibre-dark.png 的簡要說明。",
-        "date": "2026-12-26",
-        "collections": [],
-        "share": "s/9a8746b0.html"
-    },
-    {
-        "path": "textures/fibre-light.png",
-        "type": "image",
-        "tags": [
-            "textures",
-            "圖片"
-        ],
-        "description": "關於 fibre-light.png 的簡要說明。",
-        "date": "2026-12-26",
-        "collections": [],
-        "share": "s/0cc57d04.html"
-    },
-    {
         "path": "互動遊戲/君王擂台.html",
         "type": "webpage",
         "tags": [
