@@ -23,9 +23,10 @@ function writeSharePages(metadata) {
         if (entry.aliases) entry.oldShares = entry.aliases.map(shareFile);
         const target = '../#/' + route.split('/').map(encodeURIComponent).join('/');
         const isImage = entry.type === 'image';
-        const name = isImage ? path.posix.basename(entry.path, path.posix.extname(entry.path)) : entry.title;
-        const title = escapeHtml(name);
         const isPlaceholder = /^關於 .+ 的簡要說明。$/.test(entry.description);
+        // 圖不顯示檔名：有描述用描述的第一行，沒有就叫「圖片」
+        const name = isImage ? (!isPlaceholder && entry.description.split('\n')[0]) || '圖片' : entry.title;
+        const title = escapeHtml(name);
         const summary = escapeHtml(isImage ? (isPlaceholder ? entry.collections.join('、') : entry.description) : entry.description || entry.quotes[0] || entry.excerpt || '');
         const image = SITE + (isImage ? entry.path.split('/').map(encodeURIComponent).join('/') : IMAGE);
         const page = `<!DOCTYPE html>
@@ -46,7 +47,7 @@ ${isImage ? '' : `<meta property="og:image:width" content="1200">
 `}<meta name="twitter:card" content="summary_large_image">
 <script>location.replace(${JSON.stringify(target).replace(/</g, '\\u003c')});</script>
 </head>
-<body><p><a href="${escapeHtml(target)}">打開《${title}》</a></p></body>
+<body><p><a href="${escapeHtml(target)}">打開${isImage ? '圖片' : `《${title}》`}</a></p></body>
 </html>
 `;
         fs.writeFileSync(entry.share, page);
