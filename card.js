@@ -70,8 +70,47 @@ function plastron(ctx, shell, x, y, scale, alpha = 1) {
     ctx.translate(x, y);
     ctx.scale(scale, scale);
     ctx.globalAlpha = alpha;
+    const plate = new Path2D(shell.plate);
     ctx.fillStyle = '#dcbb8a';
-    ctx.fill(new Path2D(shell.plate));
+    ctx.fill(plate);
+    // 骨頭的質感：色塊、細紋、斑點、邊緣內側一圈亮，和「貞」動畫裡那塊一樣的做法
+    ctx.save();
+    ctx.clip(plate);
+    let seed = 97;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const [sx, sy, rx, ry, a] of [[64, 70, 30, 22, .1], [140, 120, 26, 34, .08], [84, 196, 34, 24, .1], [128, 232, 22, 16, .07], [112, 40, 30, 14, .06]]) {
+        ctx.fillStyle = `rgba(120,78,34,${a})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, rx, ry, 0, 0, 6.3);
+        ctx.fill();
+    }
+    const glow = ctx.createRadialGradient(76, 84, 0, 76, 84, 220);
+    glow.addColorStop(0, 'rgba(255,246,220,.34)');
+    glow.addColorStop(.55, 'rgba(255,246,220,0)');
+    glow.addColorStop(1, 'rgba(74,44,16,.3)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 200, 280);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 64; i++) {
+        const gx = 26 + random() * 148, gy = 14 + random() * 240, length = 8 + random() * 22, lean = (random() - .5) * 5;
+        ctx.strokeStyle = i % 3 ? 'rgba(110,72,34,.2)' : 'rgba(255,246,222,.34)';
+        ctx.lineWidth = i % 3 ? .7 : .9;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.quadraticCurveTo(gx + lean, gy + length / 2, gx + lean * .4, gy + length);
+        ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(104,66,30,.26)';
+    for (let i = 0; i < 34; i++) {
+        ctx.beginPath();
+        ctx.arc(24 + random() * 152, 14 + random() * 244, .5 + random() * .9, 0, 6.3);
+        ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,244,214,.42)';
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.stroke(plate);
+    ctx.restore();
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#6f5a3a';
     ctx.lineWidth = 2.2;
@@ -82,40 +121,47 @@ function plastron(ctx, shell, x, y, scale, alpha = 1) {
     ctx.restore();
 }
 
-// 集滿十六種卜兆的「大貞人」證書
-export async function makeCertificate({ shell, date }) {
+// 集滿十六種卜兆的「大貞人」證書。「大貞人」是燙金的：回傳的畫布有 shine(t)，t 從 -1 到 1，反光跟著移動
+const CERT_WORDS = '一直卜卦算命一直爽，是時候唱點卜算子了（ㄟ？';
+export async function makeCertificate({ shell, date, name = '' }) {
     const style = getComputedStyle(document.documentElement);
     const color = name => style.getPropertyValue(name).trim();
-    await Promise.all([`700 60px ${FONT}`, `400 60px ${FONT}`].map(font => document.fonts.load(font, '大貞人集滿十六種卜兆浮言亂語' + date)).concat(document.fonts.ready)).catch(() => {});
-    const canvas = document.createElement('canvas');
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    const ctx = canvas.getContext('2d');
+    await Promise.all([`900 60px ${FONT}`, `700 60px ${FONT}`, `400 60px ${FONT}`].map(font => document.fonts.load(font, '大貞人集滿十六種卜兆浮言亂語' + CERT_WORDS + date + name)).concat(document.fonts.ready)).catch(() => {});
+    const base = document.createElement('canvas');
+    base.width = WIDTH;
+    base.height = HEIGHT;
+    const ctx = base.getContext('2d');
     ctx.fillStyle = color('--paper');
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.strokeStyle = color('--line');
     ctx.lineWidth = 2;
     ctx.strokeRect(36, 36, WIDTH - 72, HEIGHT - 72);
     ctx.strokeRect(46, 46, WIDTH - 92, HEIGHT - 92);
-    plastron(ctx, shell, 150, 250, 3.1);
+    plastron(ctx, shell, 190, 400, 2.5);
     // 甲上一道卜兆
     ctx.strokeStyle = '#2b1a10';
     ctx.lineCap = 'round';
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.moveTo(360, 610); ctx.lineTo(368, 680); ctx.lineTo(356, 740); ctx.lineTo(364, 810);
-    ctx.moveTo(362, 700); ctx.lineTo(410, 690); ctx.lineTo(456, 664);
+    ctx.moveTo(360, 690); ctx.lineTo(367, 750); ctx.lineTo(357, 800); ctx.lineTo(364, 860);
+    ctx.moveTo(362, 768); ctx.lineTo(402, 760); ctx.lineTo(440, 738);
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const column = (words, x, y, size, weight, fill) => {
-        ctx.font = `${weight} ${size}px ${FONT}`;
-        ctx.fillStyle = fill;
-        [...words].forEach((char, j) => drawChar(ctx, char, x, y + size / 2 + j * size * 1.14, size));
+    const column = (pen, words, x, y, size, weight, fill) => {
+        pen.font = `${weight} ${size}px ${FONT}`;
+        pen.fillStyle = fill;
+        [...words].forEach((char, j) => drawChar(pen, char, x, y + size / 2 + j * size * 1.14, size));
     };
-    column('大貞人', WIDTH - 190, 190, 170, 700, color('--text'));
-    column('集滿十六種卜兆', WIDTH - 330, 200, 46, 400, color('--muted'));
-    column(date, 130, 150, 34, 400, color('--muted'));
+    column(ctx, '集滿十六種卜兆', WIDTH - 330, 200, 46, 400, color('--muted'));
+    column(ctx, date, WIDTH - 330, 640, 30, 400, color('--muted'));
+    column(ctx, CERT_WORDS, 124, 140, 34, 400, color('--muted'));
+    // 獲獎人的名字，在「大貞人」下面；長的名字字縮小
+    const shown = [...name.trim()].slice(0, 12).join('');
+    if (shown) {
+        const size = Math.min(60, Math.floor(370 / ([...shown].length * 1.14)));
+        column(ctx, shown, WIDTH - 190, 800, size, 700, color('--text'));
+    }
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.font = `700 40px ${FONT}`;
@@ -124,6 +170,40 @@ export async function makeCertificate({ shell, date }) {
     ctx.font = `400 26px ${FONT}`;
     ctx.fillStyle = color('--muted');
     ctx.fillText('fuscnthu.github.io', WIDTH - 80, HEIGHT - 76);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const pen = canvas.getContext('2d');
+    canvas.shine = (t = 0) => {
+        pen.drawImage(base, 0, 0);
+        pen.textAlign = 'center';
+        pen.textBaseline = 'middle';
+        // 金箔：斜斜的一道亮帶，位置跟著 t 移動
+        const at = Math.min(.92, Math.max(.08, .5 + t * .42));
+        const foil = pen.createLinearGradient(WIDTH - 300, 150, WIDTH - 80, 800);
+        foil.addColorStop(0, '#a87420');
+        foil.addColorStop(Math.max(0, at - .25), '#d4a236');
+        foil.addColorStop(Math.max(.01, at - .06), '#f0cf6e');
+        foil.addColorStop(at, '#fffbe0');
+        foil.addColorStop(Math.min(.99, at + .06), '#f0cf6e');
+        foil.addColorStop(Math.min(1, at + .25), '#d4a236');
+        foil.addColorStop(1, '#a87420');
+        pen.save();
+        pen.shadowColor = 'rgba(60,36,4,.45)'; // 壓下去的陰影
+        pen.shadowOffsetX = 2 - t * 3;
+        pen.shadowOffsetY = 3;
+        pen.shadowBlur = 4;
+        pen.font = `900 170px ${FONT}`;
+        pen.fillStyle = foil; // 不能用 column：它會移動座標，漸層就跟著跑掉
+        [...'大貞人'].forEach((char, j) => pen.fillText(char, WIDTH - 190, 190 + 85 + j * 170 * 1.14));
+        pen.restore();
+        pen.strokeStyle = 'rgba(255,246,200,.55)'; // 邊緣的一圈亮
+        pen.lineWidth = 1.5;
+        pen.font = `900 170px ${FONT}`;
+        [...'大貞人'].forEach((char, j) => pen.strokeText(char, WIDTH - 190, 190 + 85 + j * 170 * 1.14));
+    };
+    canvas.shine(0);
     return canvas;
 }
 

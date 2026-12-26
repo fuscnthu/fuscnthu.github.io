@@ -1,4 +1,4 @@
-import { plantGarden } from './garden.js?v=9';
+import { plantGarden } from './garden.js?v=10';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
@@ -343,7 +343,13 @@ function bookshelf() {
 
 function paintPlum() {
     const canvas = content.querySelector('.plum');
-    if (canvas) showPlum(canvas);
+    if (!canvas) return;
+    // 「舞桑林」外觀（卜兆圖鑑的獎勵）：梅樹換成洛陽城或祭台
+    if (document.documentElement.dataset.look === 'sanglin') import('./scenes.js?v=1').then(({ showScene }) => { if (canvas.isConnected) showScene(canvas); }).catch(() => showPlum(canvas));
+    else {
+        showPlum(canvas);
+        canvas.setAttribute('aria-label', '月光下的水墨梅樹');
+    }
 }
 
 function shuffle(list) {
@@ -991,6 +997,8 @@ function setupTools(tools) {
 
 async function renderReader(item, id, given) {
     let text = given; // 隱藏咚咚的內文是解開亂碼來的，不用再抓
+    if (text === undefined && drawn?.path === item.path) text = await drawn.text;
+    drawn = null;
     if (text === undefined) {
         const response = await fetch(encodePath(item.path), { cache: 'no-cache' });
         if (!response.ok) throw new Error(`讀不到 ${item.path}`);
@@ -1185,7 +1193,24 @@ async function route() {
 // 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出兆紋，「卜」的一聲
 const PLATE = 'M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 212 146 240 128 257L116 270L108 255L100 236L92 255L84 270L72 257C54 240 44 212 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z'; // 腹甲的輪廓
 const SEAMS = 'M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 236M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M60 230L80 226L100 223L120 226L140 230'; // 甲片之間的接縫
-const SHELL = `<path class="oracle-plate" d="${PLATE}"/><path class="oracle-seams" d="${SEAMS}"/>`;
+// 骨頭的質感：深淺不均的色塊、順著長的細紋、小斑點，邊緣內側一圈亮（厚度）。只是幾十條淡淡的線，不用濾鏡，手機也不吃力
+const BONE = (() => {
+    let seed = 97;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const n = v => v.toFixed(1);
+    let light = '', dark = '', dots = '';
+    for (let i = 0; i < 64; i++) {
+        const x = 26 + random() * 148, y = 14 + random() * 240, length = 8 + random() * 22, lean = (random() - .5) * 5;
+        const line = `M${n(x)} ${n(y)}q${n(lean)} ${n(length / 2)} ${n(lean * .4)} ${n(length)}`;
+        if (i % 3) dark += line; else light += line;
+    }
+    for (let i = 0; i < 34; i++) dots += `<circle cx="${n(24 + random() * 152)}" cy="${n(14 + random() * 244)}" r="${n(.5 + random() * .9)}"/>`;
+    const stains = [[64, 70, 30, 22, .1], [140, 120, 26, 34, .08], [84, 196, 34, 24, .1], [128, 232, 22, 16, .07], [112, 40, 30, 14, .06]]
+        .map(([x, y, rx, ry, alpha]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="rgb(120 78 34 / ${alpha})"/>`).join('');
+    return `<g clip-path="url(#bone-clip)" class="oracle-bone">${stains}<rect width="200" height="280" fill="url(#bone-light)"/><path class="bone-dark" d="${dark}"/><path class="bone-light" d="${light}"/><g class="bone-dots">${dots}</g><path class="bone-rim" d="${PLATE}"/></g>`;
+})();
+const BONE_DEFS = `<defs><clipPath id="bone-clip"><path d="${PLATE}"/></clipPath><radialGradient id="bone-light" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff6dc" stop-opacity=".34"/><stop offset=".55" stop-color="#fff6dc" stop-opacity="0"/><stop offset="1" stop-color="#4a2c10" stop-opacity=".3"/></radialGradient><radialGradient id="bone-pit" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#6e4826"/><stop offset=".7" stop-color="#9a6c40"/><stop offset="1" stop-color="#c79a66"/></radialGradient></defs>`;
+const SHELL = `<path class="oracle-plate" d="${PLATE}"/>${BONE}<path class="oracle-seams" d="${SEAMS}"/><path class="oracle-edge" d="${PLATE}"/>`;
 // 背面十二組鑽鑿的位置（鑿槽的中心）；左右對稱，圓凹都在鑿槽靠中縫的那一側
 const PITS = [[92, 121], [92, 150], [150, 121], [150, 150], [206, 120], [206, 144]].flatMap(([y, x]) => [{ x, y }, { x: 200 - x, y }]);
 // 兆紋的十六種形狀。直的是主幹（照鑿槽裂），其他是兆枝（往圓凹那邊裂）；x 往中縫為正，放到另外半邊時左右相反
@@ -1239,8 +1264,12 @@ function collectedOmens() {
 }
 function collectOmen(omen) {
     const saved = collectedOmens();
+    const isNew = !saved[omen];
     saved[omen] = (saved[omen] || 0) + 1;
     localStorage.setItem('omens', JSON.stringify(saved));
+    // 剛好集到 4、8、16 種時說一聲（等動畫演完）
+    const word = isNew && { 4: '舞桑林！', 8: '武丁中興！', 16: '十六種卜兆集滿了！' }[Object.keys(saved).length];
+    if (word) setTimeout(() => showToast(`${word}去卜兆圖鑑看看`), 2600);
 }
 function renderOmens() {
     const saved = collectedOmens();
@@ -1258,16 +1287,16 @@ function renderOmens() {
                 <span>${saved[i] ? `${OMEN_NAMES[i]}<small>遇過 ${saved[i]} 次</small>` : '？？？'}</span>
             </li>`).join('')}</ul>
         <div class="omen-reward"></div>`);
-    // 獎勵一（集到 4 種）：花瓣可以換樣子
+    // 獎勵一（集到 4 種）「舞桑林」：可以切換的另一套外觀
     const reward = content.querySelector('.omen-reward');
     if (have >= 4) {
-        const look = localStorage.getItem('petalLook') || 'plum';
-        reward.insertAdjacentHTML('beforeend', `<p>花瓣的樣子：${[['plum', '梅花瓣'], ['snow', '飄雪'], ['gold', '金箔']].map(([key, name]) => `<button class="btn" data-action="petalLook" data-look="${key}" aria-pressed="${key === look}">${name}</button>`).join(' ')}</p>`);
-    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 4 種：花瓣可以換樣子</p>');
+        const look = document.documentElement.dataset.look || '';
+        reward.insertAdjacentHTML('beforeend', `<h2>舞桑林</h2><p>網站多了一套外觀：深色是飄金箔的洛陽城，淺色是雨裡的祭台。</p><p>${[['', '梅花'], ['sanglin', '舞桑林']].map(([key, name]) => `<button class="btn" data-action="siteLook" data-look="${key}" aria-pressed="${key === look}">${name}</button>`).join(' ')}</p>`);
+    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 4 種：？？？</p>');
     // 獎勵二（集到 8 種）：摘句圖卡多一款龜甲底，在做圖卡的視窗裡切換
-    reward.insertAdjacentHTML('beforeend', have >= 8 ? '<p>摘句圖卡多了一款龜甲底，做圖卡時可以切換。</p>' : '<p class="omen-next">集到 8 種：摘句圖卡多一款龜甲底</p>');
+    reward.insertAdjacentHTML('beforeend', have >= 8 ? '<h2>武丁中興</h2><p>摘句圖卡多了一款龜甲底，做圖卡時可以切換。</p>' : '<p class="omen-next">集到 8 種：？？？</p>');
     // 獎勵三（集滿）：大貞人證書
-    reward.insertAdjacentHTML('beforeend', have === OMENS.length ? '<p><button class="btn" data-action="certificate">領「大貞人」證書</button></p>' : '<p class="omen-next">集滿 16 種：……</p>');
+    reward.insertAdjacentHTML('beforeend', have === OMENS.length ? '<p><button class="btn" data-action="certificate">領「大貞人」證書</button></p>' : '<p class="omen-next">集滿 16 種：？？？</p>');
     // 集滿了，而且作者有放隱藏咚咚，才出現入口
     if (have === OMENS.length) {
         fetch(HIDDEN_FILE, { method: 'HEAD' }).then(response => {
@@ -1328,6 +1357,7 @@ function oracleScene() {
     const { x, y } = burn;
     return `
     <svg viewBox="0 0 304 280" aria-hidden="true">
+        ${BONE_DEFS}
         <g class="oracle-back">
             ${SHELL}
             <g class="oracle-pits">${pits}</g>
@@ -1346,6 +1376,7 @@ function oracleScene() {
     </svg>`;
 }
 let rolling = null;
+let drawn = null; // 「貞」抽到、已經先抓好的那一篇：{ path, text }
 function rollDice() {
     if (rolling) return rolling(); // 再按一次就跳過動畫
     const target = pickRandom([...ofType('novel'), ...ofType('document')].filter(item => item.path !== currentPath));
@@ -1353,16 +1384,26 @@ function rollDice() {
     const leave = () => { location.href = itemLink(target); };
     // 裝置設了「減少動態效果」的人看簡單版：不翻面、不抖，裂紋和「卜」淡淡浮出來
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    fetch(encodePath(target.path)).catch(() => {}); // 動畫時先把那一篇抓起來
+    // 動畫時先把那一篇抓起來，等一下直接用，不用再等網路
+    const text = fetch(encodePath(target.path), { cache: 'no-cache' }).then(response => response.ok ? response.text() : undefined).catch(() => undefined);
+    drawn = { path: target.path, text };
     const stage = document.createElement('div');
     stage.className = calm ? 'oracle calm' : 'oracle';
     stage.innerHTML = oracleScene();
     document.body.append(stage);
-    const timer = setTimeout(() => rolling(), calm ? 1700 : 2200);
+    // 「卜」抖完（約 1.95 秒）就換頁；龜甲留到新的一頁畫好才收，中間不會露出舊的那一頁
+    const timer = setTimeout(() => rolling(), calm ? 1300 : 1950);
     rolling = () => {
         clearTimeout(timer);
         rolling = null;
-        stage.remove();
+        const done = () => {
+            watcher.disconnect();
+            clearTimeout(giveUp);
+            stage.remove();
+        };
+        const watcher = new MutationObserver(done);
+        watcher.observe(content, { childList: true });
+        const giveUp = setTimeout(done, 2500);
         leave();
     };
     const shown = Date.now();
@@ -1417,14 +1458,20 @@ function fitScreen() {
 
 const actions = {
     dice: rollDice,
-    petalLook(button) {
-        localStorage.setItem('petalLook', button.dataset.look);
-        dispatchEvent(new Event('petallook'));
-        content.querySelectorAll('[data-action="petalLook"]').forEach(other => other.setAttribute('aria-pressed', other === button));
+    siteLook(button) {
+        if (button.dataset.look) {
+            localStorage.setItem('look', button.dataset.look);
+            document.documentElement.dataset.look = button.dataset.look;
+        } else {
+            localStorage.removeItem('look');
+            delete document.documentElement.dataset.look;
+        }
+        content.querySelectorAll('[data-action="siteLook"]').forEach(other => other.setAttribute('aria-pressed', other === button));
     },
     async certificate() {
         card = { certificate: true };
-        if (await drawCard()) cardDialog.showModal();
+        cardDialog.showModal();
+        await drawCard();
     },
     moreQuotes: () => { content.querySelector('.quotes').innerHTML = nextQuotes(allQuotes()); },
     peek: togglePeek,
@@ -1546,21 +1593,60 @@ document.getElementById('card-button').addEventListener('click', async () => {
         cardDialog.showModal();
     }
 });
+// 「大貞人」證書：畫布直接放進視窗，左右移動（滑鼠或手指）時整張跟著轉、金字的反光跟著跑
+const cardTilt = document.getElementById('card-tilt');
+const cardName = document.getElementById('card-name');
+const cardHint = document.getElementById('card-hint');
+let tiltFrame = 0;
+function showCertificate(canvas) {
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', '大貞人證書');
+    cardTilt.replaceChildren(canvas);
+    cardTurn.hidden = cardShell.hidden = cardShare.hidden = true;
+    let touched = false;
+    const tilt = t => {
+        canvas.shine(t);
+        canvas.style.transform = `rotateY(${(t * 16).toFixed(1)}deg)`;
+    };
+    cardTilt.onpointermove = event => {
+        touched = true;
+        const box = cardTilt.getBoundingClientRect();
+        tilt(Math.max(-1, Math.min(1, (event.clientX - box.left) / box.width * 2 - 1)));
+    };
+    // 沒人動它的時候自己慢慢晃；設了減少動態效果就不晃
+    cancelAnimationFrame(tiltFrame);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const sway = time => {
+            if (touched || !canvas.isConnected || !cardDialog.open) return;
+            tilt(Math.sin(time / 900) * .8);
+            tiltFrame = requestAnimationFrame(sway);
+        };
+        tiltFrame = requestAnimationFrame(() => requestAnimationFrame(sway));
+    }
+    return true;
+}
+cardName.value = localStorage.getItem('omenName') || '';
+cardName.addEventListener('input', () => {
+    localStorage.setItem('omenName', cardName.value);
+    if (card?.certificate) drawCard();
+});
 async function drawCard() {
     try {
-        const { makeCard, makeCertificate } = await import('./card.js?v=4'); // 要做圖卡時才載
+        const { makeCard, makeCertificate } = await import('./card.js?v=7'); // 要做圖卡時才載
         const shell = { plate: PLATE, seams: SEAMS };
-        const canvas = card.certificate
-            ? await makeCertificate({ shell, date: chineseDate(new Date().toLocaleDateString('sv')) })
-            : await makeCard({ text: card.quote, title: card.title, chineseDate, vertical: card.vertical, shell: card.shell && shell });
+        cardImage.hidden = Boolean(card.certificate);
+        cardTilt.hidden = cardName.parentElement.parentElement.hidden = !card.certificate;
+        cardHint.textContent = card.certificate ? '左右移動看看金字。名字只留在你的瀏覽器。' : '手機可以長按圖片存下來。';
+        if (card.certificate) return showCertificate(await makeCertificate({ shell, date: chineseDate(new Date().toLocaleDateString('sv')), name: cardName.value }));
+        const canvas = await makeCard({ text: card.quote, title: card.title, chineseDate, vertical: card.vertical, shell: card.shell && shell });
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        cardFile = new File([blob], card.certificate ? '浮言亂語-大貞人.png' : `浮言亂語-${card.title}.png`, { type: 'image/png' });
+        cardFile = new File([blob], `浮言亂語-${card.title}.png`, { type: 'image/png' });
         URL.revokeObjectURL(cardImage.src);
         cardImage.src = URL.createObjectURL(blob);
-        cardImage.alt = card.certificate ? '大貞人證書' : quoteText(card.quote, card.title);
-        cardTurn.hidden = Boolean(card.certificate);
+        cardImage.alt = quoteText(card.quote, card.title);
+        cardTurn.hidden = false;
         // 集到 8 種卜兆的人，圖卡可以換成龜甲底
-        cardShell.hidden = Boolean(card.certificate) || Object.keys(collectedOmens()).length < 8;
+        cardShell.hidden = Object.keys(collectedOmens()).length < 8;
         cardShell.textContent = card.shell ? '改為梅枝底' : '改為龜甲底';
         cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
         cardTurn.textContent = card.vertical ? '改為橫排' : '改為直排';
@@ -1581,6 +1667,16 @@ cardTurn.addEventListener('click', () => {
     drawCard();
 });
 document.getElementById('card-save').addEventListener('click', () => {
+    if (card?.certificate) { // 證書存的是畫布現在的樣子
+        cardTilt.querySelector('canvas')?.toBlob(blob => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '浮言亂語-大貞人.png';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+        }, 'image/png');
+        return;
+    }
     const link = document.createElement('a');
     link.href = cardImage.src;
     link.download = cardFile.name;

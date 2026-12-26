@@ -167,10 +167,16 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 /* 貞的動畫（全長約 2 秒）：線香灼腹甲背面的圓凹 → 翻面 → 正面裂出卜形兆紋，跳出「卜」 */
 .oracle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); cursor: pointer; animation: oracle-in .2s ease-out; }
 .oracle svg { width: min(20.5rem, 86vw); overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
-.oracle-plate { fill: #dcbb8a; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
+.oracle-plate { fill: #dcbb8a; }
+.oracle-edge { fill: none; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
+.oracle-bone path { fill: none; stroke-linecap: round; }
+.bone-dark { stroke: rgb(110 72 34 / .2); stroke-width: .7; }
+.bone-light { stroke: rgb(255 246 222 / .34); stroke-width: .9; }
+.bone-dots { fill: rgb(104 66 30 / .26); }
+.bone-rim { stroke: rgb(255 244 214 / .42); stroke-width: 7; stroke-linejoin: round; }
 .oracle-back .oracle-plate { fill: #cf9f6c; }
 .oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
-.oracle-pits { fill: #a3764a; stroke: #7a5532; stroke-width: 1; }
+.oracle-pits { fill: url(#bone-pit); stroke: #7a5532; stroke-width: 1; }
 .oracle-spots { fill: #9a7446; opacity: .45; }
 .oracle-back, .oracle-front { transform-origin: 100px 140px; animation: oracle-back 2s linear forwards; }
 .oracle-front { transform: scaleX(0); animation-name: oracle-front; }
@@ -311,6 +317,26 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .full-image + .artist { margin-top: .9rem; }
 
 .footer { position: relative; margin-top: 7rem; text-align: center; }
+/* 「舞桑林」外觀：岸上換成洛陽城門（深色）或祭台和銅鼎（淺色），落花換成金箔或收起來 */
+.city-bank, .altar-bank { display: none; position: absolute; right: 7%; bottom: calc(100% - 64px); height: 152px; overflow: visible; }
+.city-bank { width: 300px; }
+.altar-bank { width: 220px; }
+[data-look="sanglin"] .plum-bank { display: none; }
+[data-look="sanglin"][data-theme="dark"] .city-bank, [data-look="sanglin"][data-theme="light"] .altar-bank { display: block; }
+.b-stone { fill: #5d706a; }
+.b-gate { fill: #0c1211; }
+.b-wood { fill: #50201f; }
+.b-lamp { fill: #f0c064; }
+.b-roof { fill: #10191b; stroke: #c9a85a; stroke-width: .6; }
+.b-earth { fill: #a98863; }
+.b-earth-top { fill: #cdb48e; }
+.b-log { fill: #2e2a28; }
+.b-smoke { fill: none; stroke: #7d8a86; stroke-width: 5; stroke-linecap: round; opacity: .25; }
+.b-bronze { fill: #d6a042; stroke: #d6a042; }
+.b-shine { fill: #ffe9a6; stroke: #fff8dc; }
+[data-look="sanglin"][data-theme="dark"] .g-fallen { fill: #d6ad3c; }
+[data-look="sanglin"][data-theme="light"] .g-fallen { display: none; }
+@media (max-width: 800px) { .city-bank { width: 220px; height: 112px; } }
 .garden-bed { display: block; width: 100%; height: 60px; }
 .plum-bank { position: absolute; right: 7%; bottom: calc(100% - 64px); width: 220px; height: 152px; overflow: visible; }
 .plum-bank .bark { fill: none; stroke: var(--bark); stroke-linecap: round; }
@@ -607,9 +633,13 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .card-dialog { max-width: min(92vw, 26rem); padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: var(--lift); }
 .card-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .card-dialog img { display: block; width: 100%; max-height: 68dvh; object-fit: contain; border-radius: 4px; }
+.card-tilt { perspective: 900px; touch-action: pan-y; cursor: ew-resize; }
+.card-tilt canvas { display: block; width: 100%; max-height: 62dvh; object-fit: contain; border-radius: 4px; }
+.card-name { margin: .7rem 0 0; text-align: center; }
+.card-name input { width: 11rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--text); font: inherit; font-size: 16px; }
 .card-hint { margin: .6rem 0; color: var(--muted); font-size: .875rem; text-align: center; }
 .card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.card-actions [hidden] { display: none; }
+.card-actions [hidden], .card-dialog > [hidden] { display: none; }
 /* 今天節日 */
 .festival p { margin: .2rem 0 .4rem; font: 1.05rem/1.9 var(--serif); }
 .festival:not(:has(p)) { padding-bottom: 0; }
@@ -618,7 +648,7 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .omen-count { max-width: 34rem; }
 .omen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .9rem; margin-top: 1.2rem; }
 .omen-grid li { display: grid; justify-items: center; gap: .3rem; padding: .8rem .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--grain), var(--panel); text-align: center; }
-.omen-grid svg { width: 5.5rem; padding: .3rem; border-radius: 45% 45% 40% 40%; background: #dcbb8a; }
+.omen-grid svg { width: 5.5rem; padding: .3rem; border-radius: 45% 45% 40% 40%; background: radial-gradient(circle at 38% 30%, #ecd3a6, #dcbb8a 55%, #c39a66); box-shadow: inset 0 0 0 1.5px rgb(111 90 58 / .55), inset 0 2px 3px rgb(255 246 222 / .5); }
 .omen-grid path { fill: none; stroke: #2b1a10; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .omen-grid path.trunk { stroke-width: 2.2; }
 .omen-grid span { font-weight: 600; }
@@ -628,6 +658,7 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .omen-grid .missing span { color: var(--muted); font-weight: 400; }
 .omen-reward { margin-top: 1.5rem; }
 .omen-reward p { margin: .6rem 0; }
+.omen-reward h2 { margin: 1.4rem 0 .2rem; font-size: 1.25rem; }
 .omen-next { color: var(--muted); }
 .omen-reward [aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
 /* 尋他 */
