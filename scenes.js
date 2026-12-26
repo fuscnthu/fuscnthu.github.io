@@ -117,6 +117,12 @@ function platform(pen, x1, x2, top, bottom, batter) {
     pen.moveTo(x1, top);
     pen.lineTo(x2, top);
     pen.stroke();
+    // 屋簷和欄杆在牆頂落下的一條影子
+    const under = pen.createLinearGradient(0, top, 0, top + 9);
+    under.addColorStop(0, 'rgba(4,10,10,.2)');
+    under.addColorStop(1, 'rgba(4,10,10,0)');
+    pen.fillStyle = under;
+    pen.fillRect(x1, top + .5, x2 - x1, 9);
     // 磚縫
     pen.strokeStyle = rgba(CITY.roof, .16);
     pen.lineWidth = .5;
@@ -203,6 +209,15 @@ function paintCity(pen) {
         const x = 500 + side * 150;
         storey(pen, Math.min(500 + side * 96, x), Math.max(500 + side * 96, x), 201, 214, 5);
         roof(pen, Math.min(500 + side * 92, x), Math.max(500 + side * 92, x), 203, 192, 6);
+        // 這棟矮廊在闕樓後面：整棟暗一階，靠闕樓那一頭再落一道影子，兩個屋頂才分得開
+        const inner = 500 + side * 98;
+        pen.fillStyle = 'rgba(6,12,12,.34)';
+        pen.fillRect(Math.min(inner, x), 194, Math.abs(x - inner), 20);
+        const shade = pen.createLinearGradient(x - side * 30, 0, x - side * 54, 0);
+        shade.addColorStop(0, 'rgba(3,8,8,.6)');
+        shade.addColorStop(1, 'rgba(3,8,8,0)');
+        pen.fillStyle = shade;
+        pen.fillRect(Math.min(x - side * 54, x - side * 30), 194, 24, 20);
         platform(pen, x - 40, x + 40, 214, 292, 16);
         tower(pen, x, 214, 1);
         // 外側再低一階的小闕
@@ -472,7 +487,7 @@ function paintAltar(pen) {
     pen.fill();
     // 一層一層疊起來：每根都壓在下面那層上，最底下貼著台面；兩邊各斜靠一根。[x1, y1, x2, y2, 粗細]
     const logs = [ // 左右對稱，正中間是 x = 467
-        [403, 225, 433, 209, 7], [531, 225, 501, 209, 7],
+        [403, 225, 435, 209, 7], [499, 209, 531, 225, 7],
         [411, 221.5, 523, 221.5, 9],
         [425, 213, 509, 213, 8.5],
         [438, 205, 496, 205, 8],

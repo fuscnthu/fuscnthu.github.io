@@ -5,6 +5,14 @@ function seededRandom(seed) {
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
+// 洛陽城外觀時，岸邊和水面上飄的螢火蟲：一個個小光點，位置和快慢都不一樣，飄和閃都交給 CSS
+function fireflies() {
+    const random = seededRandom(23);
+    const flies = Array.from({ length: 22 }, () =>
+        `<i style="left:${(random() * 96 + 2).toFixed(1)}%;top:${(random() * 88 + 4).toFixed(1)}%;animation-duration:${(7 + random() * 8).toFixed(1)}s,${(1.6 + random() * 2.4).toFixed(1)}s;animation-delay:-${(random() * 12).toFixed(1)}s,-${(random() * 3).toFixed(1)}s"></i>`).join('');
+    return `<div class="fireflies" aria-hidden="true">${flies}</div>`;
+}
+
 // 草地上的落花
 function fallenPetals(fromX, toX, y, count, seed) {
     const random = seededRandom(seed);
@@ -68,18 +76,51 @@ const ALTAR_BANK = `<svg class="altar-bank" viewBox="0 0 220 152" aria-hidden="t
 </svg>`;
 
 // 「舞桑林」外觀時，岸邊的小草換成一排樹：深色是楊柳，淺色是桑樹林。樹用固定的像素位置排，螢幕窄就自然少幾棵
-// 一棵楊柳：樹根在 (x, 150)，高 h
+// 一棵楊柳：樹根在 (x, 150)。深色的樹幹斜斜彎出去，分幾根細枝往外拱，柳條從細枝上垂下來，長短疏密不一，
+// 每條上面是一片片細長的葉子。最外面那幾條特別長，垂到水邊，船上的人伸手摸得到（reach 是它們的位置）
 function willow(x, h, random) {
-    const top = 150 - h;
-    let strands = '';
-    for (let i = 0; i < 13; i++) {
-        const reach = (i - 6) * (h * .075) + (random() - .5) * 5; // 往兩邊拱出去再垂下來
-        const rise = 6 + random() * 10;
-        const drop = h * (.5 + random() * .34) - Math.abs(reach) * .35;
-        strands += `M${x.toFixed(1)} ${(top + 6).toFixed(1)}q${(reach * .5).toFixed(1)} ${(-rise).toFixed(1)} ${reach.toFixed(1)} ${(rise * .4).toFixed(1)}q${(reach * .12).toFixed(1)} ${(drop * .5).toFixed(1)} ${((random() - .5) * 5).toFixed(1)} ${drop.toFixed(1)}`;
+    const n = v => v.toFixed(1);
+    const dir = random() < .5 ? -1 : 1;
+    const lean = dir * (.3 + random() * .25) * h;
+    const top = [x + lean, 150 - h * .8];
+    const knee = [x + lean * .1, 150 - h * .42];
+    const wood = `<path class="t-trunk" stroke-width="${n(h * .075)}" d="M${x} 152Q${n(x - lean * .25)} ${n(150 - h * .2)} ${n(knee[0])} ${n(knee[1])}"/><path class="t-trunk" stroke-width="${n(h * .048)}" d="M${n(knee[0])} ${n(knee[1])}Q${n(x + lean * .35)} ${n(150 - h * .7)} ${n(top[0])} ${n(top[1])}"/>`;
+    let twigs = '', back = ['', ''], front = ['', ''], long = ['', ''], reach = 0;
+    const strand = (into, sx, sy, bottom) => {
+        const ex = sx + (random() - .5) * 5;
+        into[0] += `M${n(sx)} ${n(sy)}L${n(ex)} ${n(bottom)}`;
+        let y = sy + 2 + random() * 4, side = random() < .5 ? -1 : 1;
+        while (y < bottom - 1) {
+            const lx = sx + (ex - sx) * (y - sy) / (bottom - sy);
+            if (random() < .82) into[1] += `M${n(lx)} ${n(y)}l${n(side * (1.4 + random() * 1.4))} ${n(2.6 + random() * 1.6)}`;
+            side = -side;
+            y += 2.4 + random() * 3.2;
+        }
+    };
+    const arms = 6 + Math.floor(random() * 2);
+    for (let i = 0; i < arms; i++) {
+        const t = .25 + .75 * (i / (arms - 1));
+        const from = [knee[0] + (top[0] - knee[0]) * t, knee[1] + (top[1] - knee[1]) * t];
+        const side = i === arms - 1 ? dir : i % 3 === 1 ? -dir : dir; // 大多往樹幹斜出去的那一邊伸
+        const span = side * h * (.2 + random() * .38);
+        const end = [from[0] + span, from[1] + h * (random() * .14 - .02)];
+        const peak = [from[0] + span * .5, from[1] - h * (.12 + random() * .12)];
+        twigs += `M${n(from[0])} ${n(from[1])}Q${n(peak[0])} ${n(peak[1])} ${n(end[0])} ${n(end[1])}`;
+        const count = 3 + Math.floor(random() * 5);
+        for (let j = 1; j <= count; j++) {
+            const u = Math.min(1, (j - random() * .6) / count);
+            const sx = (1 - u) * (1 - u) * from[0] + 2 * (1 - u) * u * peak[0] + u * u * end[0];
+            const sy = (1 - u) * (1 - u) * from[1] + 2 * (1 - u) * u * peak[1] + u * u * end[1];
+            strand(random() < .4 ? back : front, sx, sy, Math.min(160, sy + h * (.22 + random() * .6)));
+        }
+        if (i === arms - 1) {
+            reach = end[0];
+            for (const off of [-4, 0, 3.5]) strand(long, end[0] + off, end[1] - Math.abs(off) * .3, 163 - Math.abs(off));
+        }
     }
-    const lean = (random() - .5) * 10;
-    return `<path class="t-trunk" stroke-width="${(h * .06).toFixed(1)}" d="M${x + lean} 150Q${x + lean * .2} ${150 - h * .5} ${x} ${top + 4}"/><path class="t-willow" style="transform-origin:${x}px ${top}px;animation-delay:-${(random() * 6).toFixed(1)}s" d="${strands}"/>`;
+    const set = (kind, [lines, leaves]) => `<g class="${kind}"><path class="t-strand" d="${lines}"/><path class="t-willow" d="${leaves}"/></g>`;
+    const origin = `transform-origin:${n(top[0])}px ${n(top[1])}px`;
+    return { reach, html: `${wood}<path class="t-twig" d="${twigs}"/><g class="t-sway" style="animation-delay:-${n(random() * 6)}s;${origin}">${set('t-back', back)}${set('t-front', front)}</g><g class="t-long" style="${origin}">${set('t-front', long)}</g>` };
 }
 // 一棵桑樹：矮壯、樹冠圓、葉子寬，點幾顆桑葚
 function mulberry(x, h, random) {
@@ -97,13 +138,18 @@ function mulberry(x, h, random) {
 function grove(name, tree, tall, gap, seed) {
     const random = seededRandom(seed);
     let trees = '';
-    for (let x = 30 + random() * 30; x < 2400; x += gap + random() * gap * .9) trees += tree(Math.round(x), tall * (.62 + random() * .38), random);
-    return `<div class="grove ${name}" aria-hidden="true"><svg width="2400" height="150" viewBox="0 0 2400 150">${trees}</svg></div>`;
+    // 每棵樹一個小 svg，排成一列；放不下的整棵換到下一列（被藏起來），所以不會有樹被切一半
+    for (let i = 0; i < 26; i++) {
+        const room = Math.round(gap * (1 + random() * .9));
+        const made = tree(Math.round(room / 2), tall * (.62 + random() * .38), random);
+        trees += `<svg width="${room}" height="164" viewBox="0 0 ${room} 164"${made.html ? ` data-reach="${made.reach.toFixed(1)}"` : ''}>${made.html || made}</svg>`;
+    }
+    return `<div class="grove ${name}" aria-hidden="true">${trees}</div>`;
 }
 
 // 頁尾：岸、梅樹、水面。船由 stickman.js 放進 .river，前面的水蓋住船底
 function riverside() {
-    return `${plumBank()}${grove('willows', willow, 150, 70, 5)}${grove('mulberries', mulberry, 104, 46, 9)}${CITY_BANK}${ALTAR_BANK}${gardenBed()}<div class="river"><svg class="river-petals" viewBox="0 0 1600 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${fallenPetals(0, 1600, 8, 34, 29)}</svg><div class="ripple"></div><div class="river-front"></div></div>`;
+    return `${plumBank()}${grove('willows', willow, 146, 96, 5)}${grove('mulberries', mulberry, 104, 46, 9)}${fireflies()}${CITY_BANK}${ALTAR_BANK}${gardenBed()}<div class="river"><svg class="river-petals" viewBox="0 0 1600 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${fallenPetals(0, 1600, 8, 34, 29)}</svg><div class="ripple"></div><div class="river-front"></div></div>`;
 }
 
 // ---------- 花瓣 ----------

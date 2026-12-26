@@ -44,22 +44,22 @@
     <script>
         // 文章清單先抓，不用等程式載完
         window.earlyFiles = {};
-        ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md', '節日.md'].forEach(function (file) {
+        ['metadata.json', '故事集簡介.md', '精選推薦.md', '節日.md'].forEach(function (file) {
             window.earlyFiles[file] = fetch(encodeURI(file), { cache: 'no-cache' });
             window.earlyFiles[file].catch(function () {});
         });
     </script>
     <!-- 程式一起抓，不要一個等一個。這裡的 v=數字 要和 script.js 開頭 import 的一樣 -->
-    <link rel="modulepreload" href="script.js?v=129">
-    <link rel="modulepreload" href="garden.js?v=14">
+    <link rel="modulepreload" href="script.js?v=141">
+    <link rel="modulepreload" href="garden.js?v=17">
     <link rel="modulepreload" href="plum.js?v=3">
     <link rel="modulepreload" href="poem-tones.js?v=13">
     <link rel="modulepreload" href="notes.js?v=5">
-    <link rel="modulepreload" href="stickman.js?v=13">
+    <link rel="modulepreload" href="stickman.js?v=20">
     <link rel="modulepreload" href="stickman-lines.js?v=4">
     <link rel="modulepreload" href="festival.js?v=2">
     <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <link rel="stylesheet" href="style.css?v=102">
+    <link rel="stylesheet" href="style.css?v=112">
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -109,10 +109,10 @@
     <div id="toast" class="toast" role="status"></div>
 
     <footer class="footer">
-        <div class="footer-links"><a href="#/%E5%B0%8B%E4%BB%96" data-seek hidden>尋他</a><a href="#/%E5%9C%96%E5%BA%AB">圖庫</a><a href="#/%E8%87%AA%E6%88%91%E4%BB%8B%E7%B4%B9" data-about hidden>自我介紹</a><button class="link-button" data-stickman></button></div>
+        <div class="footer-links"><a href="#/%E5%9C%96%E5%BA%AB">圖庫</a><a href="#/%E8%87%AA%E6%88%91%E4%BB%8B%E7%B4%B9" data-about hidden>自我介紹</a><button class="link-button" data-stickman></button></div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=129"></script>
+    <script type="module" src="script.js?v=141"></script>
 </body>
 </html>

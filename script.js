@@ -1,8 +1,8 @@
-import { plantGarden } from './garden.js?v=14';
+import { plantGarden } from './garden.js?v=17';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
-import { callStickman } from './stickman.js?v=13';
+import { callStickman, YANG_HEAD } from './stickman.js?v=20';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 import { festivalsOn, noBirthdayToday } from './festival.js?v=2';
 
@@ -21,7 +21,6 @@ let items = [];
 let blurbs = new Map(); // 故事集名稱 → 一句簡介
 let picks = []; // 精選推薦的篇名
 let festivals = []; // 節日.md 的每一行
-let seek = { words: [], skip: [] }; // 尋他：要找的字和不算的句子
 let currentPath = '';
 let readerNotes = null; // 註解，沒有註解就沒有
 let renderId = 0; // 換頁時加一，讓還在下載的舊頁面知道自己過期了
@@ -69,20 +68,15 @@ async function loadJson(file) {
     return response.json();
 }
 // 網站一開始要用的四個檔：文章清單，和三個使用者自己寫的清單檔
-const SITE_FILES = ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md', '節日.md'];
+const SITE_FILES = ['metadata.json', '故事集簡介.md', '精選推薦.md', '節日.md'];
 // 清單檔取出每一行「- 」後面的字
 const listOf = text => [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
-function useSiteData([metadata, blurbText, pickText, seekText, festivalText]) {
+function useSiteData([metadata, blurbText, pickText, festivalText]) {
     festivals = listOf(festivalText);
     items = JSON.parse(metadata).map(normalizeItem);
     // 故事集簡介.md 的每一行是「名稱：簡介」
     blurbs = new Map(listOf(blurbText).filter(line => line.includes('：')).map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
     picks = listOf(pickText);
-    // 尋他.md：「- 找：字、字」是要找的字，「- 不算：句子」是抓到但其實不是在寫他的
-    const lines = listOf(seekText);
-    const after = label => lines.filter(line => line.startsWith(label)).map(line => line.slice(label.length).trim());
-    seek = { words: after('找：').flatMap(line => line.split(/[、，\s]+/)).filter(Boolean), skip: after('不算：').map(line => line.replace(/\s/g, '')) };
-    document.querySelector('[data-seek]').hidden = !seek.words.length;
 }
 // 上次讀到的先存在讀者的瀏覽器，下次一打開就能先用
 function savedSiteData() {
@@ -345,7 +339,7 @@ function paintPlum() {
     const canvas = content.querySelector('.plum');
     if (!canvas) return;
     // 「舞桑林」外觀（卜兆圖鑑的獎勵）：梅樹換成洛陽城或祭台
-    if (document.documentElement.dataset.look === 'sanglin') import('./scenes.js?v=4').then(({ showScene }) => { if (canvas.isConnected) showScene(canvas); }).catch(() => showPlum(canvas));
+    if (document.documentElement.dataset.look === 'sanglin') import('./scenes.js?v=9').then(({ showScene }) => { if (canvas.isConnected) showScene(canvas); }).catch(() => showPlum(canvas));
     else {
         showPlum(canvas);
         canvas.setAttribute('aria-label', '月光下的水墨梅樹');
@@ -442,7 +436,7 @@ function renderContents(name, list) {
         ${images.length ? fold(`${name}/圖片`, '<h2 class="section-title">圖片</h2>', imageGrid(images)) : ''}`);
 }
 
-// ---------- 尋他 ----------
+// ---------- 日期 ----------
 
 // 摘句圖卡上的日期用國字（網站上照原本的數字）：2026-04-24 → 二〇二六年四月二十四日；只寫到年或月的就到那裡為止
 const DIGITS = '〇一二三四五六七八九';
@@ -451,31 +445,6 @@ function chineseDate(date) {
     const [year, month, day] = String(date).split(/[-/.]/);
     if (!/^\d{4}$/.test(year)) return date;
     return [...year].map(digit => DIGITS[digit]).join('') + '年' + (Number(month) ? chineseNumber(Number(month)) + '月' : '') + (Number(month) && Number(day) ? chineseNumber(Number(day)) + '日' : '');
-}
-
-// 詩詞曲裡寫到那幾個字的句子收在一頁，點了跳到那一首。格律和解說不算
-const SEEK_PAGE = '尋他';
-const isVerseLine = line => /[，。、！？]/.test(line) && !/[「」（）()]/.test(line) && !/^[平仄中上去入韻句讀疊、，。\s⊙○◎●□■◇◆]+$/.test(line)
-    && Math.max(...line.split(/[，。、；：？！\s]/).map(part => part.length)) <= 14;
-async function renderSeek(id) {
-    if (!texts) {
-        setPage(SEEK_PAGE, `<h1>${SEEK_PAGE}</h1><p>搜尋中……</p>`);
-        texts = await loadJson('search.json').catch(error => { console.error(error); }) || null;
-        if (id !== renderId) return;
-    }
-    const mark = line => escapeHtml(line).replace(new RegExp(seek.words.map(word => escapeHtml(word)).join('|'), 'g'), '<mark>$&</mark>');
-    const found = ofType('novel').filter(item => item.poems !== undefined).sort(byReadingOrder).flatMap(item => (texts?.[item.path] || '').split('\n')
-        .filter(isVerseLine)
-        // 一行有好幾句時，只留寫到的那幾句
-        .flatMap(line => line.split(/(?<=[。？！])/).map(part => part.trim()).filter(part => seek.words.some(word => part.includes(word))).map(part => ({ item, line, part })))
-        .filter(({ line, part }) => ![line, part].some(text => seek.skip.includes(text.replace(/\s/g, '')))));
-    setPage(SEEK_PAGE, `
-        <h1>${SEEK_PAGE}</h1>
-        <p class="seek-intro">我的詞裡寫到${seek.words.map(escapeHtml).join('、')}的，基本上都是他。這裡收著 ${found.length} 句。</p>
-        ${texts ? '' : '<p>句子暫時讀不到，重新整理可以再試一次。</p>'}
-        <ul class="seek-list">${found.map(({ item, line, part }) => `
-            <li><a class="seek-line" href="${itemLink(item)}" data-find="${escapeHtml(line)}" data-words="${escapeHtml(part)}">${mark(part)}</a>
-            <span class="meta">《${escapeHtml(item.title)}》</span></li>`).join('')}</ul>`);
 }
 
 // ---------- 全文搜尋 ----------
@@ -1089,10 +1058,17 @@ async function renderAbout(id) {
     const { fragment } = markdownToFragment(await response.text(), file);
     if (id !== renderId) return;
     setPage('自我介紹', `<div class="about-page">
-        <div class="lounger">
+        ${document.documentElement.dataset.look === 'sanglin' ? `<div class="lounger court">
+            <p><span class="clause">自己看。</span></p>
+            <svg viewBox="-26 -68 54 70" aria-hidden="true"><path class="y-robe" stroke-width="1" d="M-17 0Q-19 -13 -7 -17H7Q19 -13 17 0Z"/><path class="y-dark" stroke-width="4" stroke-linecap="butt" d="M-17.500 -1.500H17.500"/><path class="y-pleat" d="M-13 -3.500v4M-8.500 -3.500v4M-4 -3.500v4M.5 -3.500v4M5 -3.500v4M9.500 -3.500v4M14 -3.500v4"/><path class="y-robe" stroke-width="1" d="M-7.500 -31Q0 -33 7.500 -31L7 -16H-7Z"/><path class="y-collar" d="M-4 -32L1 -23L5 -32"/><path class="y-sash" stroke-width="2.4" d="M-2.500 -15L-4.500 -4M2 -15L5.500 -4"/><path class="y-sash" stroke-width="2.6" stroke-linecap="butt" d="M-6.800 -15.200H6.800"/><path class="y-belt" stroke-width="3" d="M-7.200 -18H7.200"/><path class="y-studs" d="M-6 -18H6.500"/><path class="y-cord" d="M0 -14.500q-3 3 0 4q3 -1 0 -4M0 -14.500l-1.500 6M0 -14.500l2 6"/>
+            <path class="y-robe" stroke-width="5.500" d="M-7 -28.500L-12.500 -19L-8 -30L-5.500 -29L-8 -13Z"/><path class="y-dark" stroke-width="2.200" d="M-9.500 -30.500L-5 -29"/><circle class="y-hand" cx="-7" cy="-33" r="2.300"/>
+            <path class="y-robe" stroke-width="5.500" d="M7 -28.500L13 -21L15 -31L18 -29.500L16.500 -12Z"/><path class="y-dark" stroke-width="2.200" d="M13.500 -32L18.500 -30"/>
+            <g transform="translate(0 -42) rotate(-5) scale(1.12)">${YANG_HEAD}<path class="y-hair" d="M-7.600 -5.800L-6.800 -1.200L-4.700 -5.500L-2.200 -2.300L-.2 -5.800L2.300 -2.600L4.400 -5.500L6.900 -1.200L7.700 -5.800Z"/></g>
+            <circle class="mirror" cx="19" cy="-41" r="6.500"/><path class="mirror-shine" d="M15.500 -43Q17 -46.500 20.500 -46"/><circle class="y-hand" cx="16.500" cy="-34" r="2.300"/></svg>
+        </div>` : `<div class="lounger">
             <p>${AT_ABOUT.split(/(?<=[，。！？])/).map(part => `<span class="clause">${escapeHtml(part)}</span>`).join('')}</p>
             <svg viewBox="-24 -37 40 38" aria-hidden="true"><path d="M4 -18L0 -1L-9 -11L-13 -1M4 -15L10 -9L12 -1"/><path class="foot" d="M0 -1L-7 -13L-18 -10"/><circle cx="4.500" cy="-25" r="7"/><path class="face" d="M3 -26.500v.1M-.5 -26.500v.1M3.500 -22.800Q1 -20.600 -1 -23.400"/><use href="#blossom" x="4" y="-37" width="9" height="9"/></svg>
-        </div>
+        </div>`}
         <article class="about"></article>
     </div>`);
     content.querySelector('.about').append(fragment);
@@ -1165,7 +1141,7 @@ async function route() {
     else if (currentPath === HIDDEN_PAGE) await renderHidden(id);
     else if (currentPath === '圖庫') renderListing('圖庫', ofType('image'), '還沒有圖片。');
     else if (currentPath === '小說') renderAllNovels();
-    else if (currentPath === SEEK_PAGE && seek.words.length) await renderSeek(id);
+    else if (currentPath === '尋他') location.replace('#/'); // 這一頁拿掉了，舊網址帶回首頁
     else if (currentPath === '自我介紹') await renderAbout(id).catch(error => {
         console.error(error);
         if (id === renderId) setPage('自我介紹', '<h1>自我介紹</h1><p>這頁暫時讀不到，請重新整理再試一次。</p>');
@@ -1269,7 +1245,7 @@ function collectOmen(omen) {
     saved[omen] = (saved[omen] || 0) + 1;
     localStorage.setItem('omens', JSON.stringify(saved));
     // 剛好集到 4、8、16 種時說一聲（等動畫演完）
-    const word = isNew && { 4: '舞桑林！', 8: '武丁中興！', 16: '十六種卜兆集滿了！' }[Object.keys(saved).length];
+    const word = isNew && { 4: '兆貞吉！', 8: '舞桑林！', 16: '十六種卜兆集滿了！' }[Object.keys(saved).length];
     if (word) setTimeout(() => showToast(`${word}去卜兆圖鑑看看`), 2600);
 }
 function renderOmens() {
@@ -1287,14 +1263,16 @@ function renderOmens() {
                 <span>${saved[i] ? `${OMEN_NAMES[i]}<small>遇過 ${saved[i]} 次</small>` : '？？？'}</span>
             </li>`).join('')}</ul>
         <div class="omen-reward"></div>`);
-    // 獎勵一（集到 4 種）「舞桑林」：可以切換的另一套外觀
+    // 獎勵一（集到 4 種）「兆貞吉」：摘句圖卡多一款龜甲底，在做圖卡的視窗裡切換
     const reward = content.querySelector('.omen-reward');
     if (have >= 4) {
+        reward.insertAdjacentHTML('beforeend', '<h2>兆貞吉</h2><p>摘句圖卡多了一款龜甲底，做圖卡時可以切換。</p>');
+    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 4 種：？？？</p>');
+    // 獎勵二（集到 8 種）「舞桑林」：可以切換的另一套外觀
+    if (have >= 8) {
         const look = document.documentElement.dataset.look || '';
         reward.insertAdjacentHTML('beforeend', `<h2>舞桑林</h2><p>網站多了一套外觀：深色是飄金箔的洛陽城，淺色是雨裡的祭台。</p><p>${[['', '梅花'], ['sanglin', '舞桑林']].map(([key, name]) => `<button class="btn" data-action="siteLook" data-look="${key}" aria-pressed="${key === look}">${name}</button>`).join(' ')}</p>`);
-    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 4 種：？？？</p>');
-    // 獎勵二（集到 8 種）：摘句圖卡多一款龜甲底，在做圖卡的視窗裡切換
-    reward.insertAdjacentHTML('beforeend', have >= 8 ? '<h2>武丁中興</h2><p>摘句圖卡多了一款龜甲底，做圖卡時可以切換。</p>' : '<p class="omen-next">集到 8 種：？？？</p>');
+    } else reward.insertAdjacentHTML('beforeend', '<p class="omen-next">集到 8 種：？？？</p>');
     // 獎勵三（集滿）：大貞人證書
     reward.insertAdjacentHTML('beforeend', have === OMENS.length ? '<p><button class="btn" data-action="certificate">領「大貞人」證書</button></p>' : '<p class="omen-next">集滿 16 種：？？？</p>');
     // 集滿了，而且作者有放隱藏咚咚，才出現入口
@@ -1645,8 +1623,8 @@ async function drawCard() {
         cardImage.src = URL.createObjectURL(blob);
         cardImage.alt = quoteText(card.quote, card.title);
         cardTurn.hidden = false;
-        // 集到 8 種卜兆的人，圖卡可以換成龜甲底
-        cardShell.hidden = Object.keys(collectedOmens()).length < 8;
+        // 集到 4 種卜兆的人，圖卡可以換成龜甲底
+        cardShell.hidden = Object.keys(collectedOmens()).length < 4;
         cardShell.textContent = card.shell ? '改為梅枝底' : '改為龜甲底';
         cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
         cardTurn.textContent = card.vertical ? '改為橫排' : '改為直排';

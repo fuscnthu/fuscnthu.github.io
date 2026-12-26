@@ -17,6 +17,7 @@ const isAboard = () => isOut() && location.hash !== ABOUT;
 
 // 先畫船艙和座位，再畫人，最後畫船身：船舷會遮住小腿和腳，人才像在船裡面。
 // 下水時人改放到 .overboard，畫在船的前面；水面以下的部分另外用淡淡的影子畫
+export const YANG_HEAD = `<g class="yang-head"><circle class="y-skin" r="8.500"/><g class="y-turn"><path class="y-face" d="M-5.300 -.8q1.500 2.800 3 0M2.300 -.8q1.500 2.800 3 0M-1.300 3.400q1.300 1.900 2.600 0"/><circle class="y-mole" cx="4.700" cy="3.300" r=".6"/></g><path class="y-ear" d="M-8.300 2v3.500M8.300 2v3.500"/><path class="y-hat" d="M-5.500 -6.500L-6.500 -20.500H7L6 -6.500Z"/><path class="y-brim" d="M-7 -7H7.500"/><path class="y-dots" d="M-3.500 -18.500V-10M-1 -18.500V-10M1.500 -18.500V-10M4 -18.500V-10"/><path class="y-pin" d="M-9.500 -16H10"/><ellipse class="y-gold" cx=".25" cy="-7.300" rx="1.700" ry=".9"/><path class="y-cord" d="M-9 -16Q-11.500 -2 -8.500 8M9.500 -16Q12 -2 9 8"/></g></g><g class="yang-front"><path class="y-robe y-arm2"/><path class="y-dark y-cuffs"/><path class="y-hands"/></g>`;
 const boat = document.createElement('div');
 boat.className = 'boat';
 boat.innerHTML = `
@@ -24,7 +25,7 @@ boat.innerHTML = `
         <svg viewBox="-66 -78 132 100" aria-hidden="true">
             <path class="boat-inside" d="M-50 -7Q0 -15 50 -7Q30 6 0 6Q-30 6 -50 -7Z"/>
             <path class="boat-seat" d="M-12 -7H12V0H-12Z"/><path class="boat-seat top" d="M-9 -10.5H9L12 -7H-12Z"/>
-            <g class="aboard"><g class="man" id="stickman"><circle class="touch" cy="-12" r="24"/><path class="limbs"/><g class="head"><circle r="7"/><path class="face" d="M1 -1.5v.1M4.5 -1.5v.1M.5 2.2Q3 4.4 5 1.6"/><use href="#blossom" x="-9" y="-12" width="9" height="9"/></g></g></g>
+            <g class="aboard"><g class="man" id="stickman"><circle class="touch" cy="-12" r="24"/><g class="prop glow"><circle class="halo" cx="18.500" cy="-11.500" r="5"/><circle cx="18.500" cy="-11.500" r="1.300"/></g><path class="limbs"/><g class="yang-body"><path class="y-robe y-arm1"/><path class="y-robe y-skirt"/><path class="y-dark y-hem"/><path class="y-robe y-torso" d="M-5.500 -16Q.5 -18 6.500 -16L5.500 -6H-4.500Z"/><path class="y-collar" d="M-2.500 -17L.5 -11.500L3.500 -17"/><path class="y-sash"/><path class="y-belt" d="M-4.900 -7H5.400"/><path class="y-studs" d="M-3.500 -7H5"/></g><g class="head"><circle r="7"/><path class="face" d="M1 -1.5v.1M4.5 -1.5v.1M.5 2.2Q3 4.4 5 1.6"/><use href="#blossom" x="-9" y="-12" width="9" height="9"/>${YANG_HEAD}</g></g>
             <path class="boat-hull" d="M-65 -17Q-50 -4 -30 -3H30Q50 -4 65 -17Q60 9 42 18H-42Q-60 9 -65 -17Z"/>
             <path class="boat-line" d="M-59 -3Q-46 5 -30 6H30Q46 5 59 -3"/>
             <clipPath id="above-water"><path d="M-900 -900H900V${WATER}H-900Z"/></clipPath>
@@ -77,7 +78,14 @@ function poseAngles(name, t) {
         hail: [-75 + 20 * swing, -95, 145, 165 + 28 * swing, -20 - 14 * swing, 10, 20 - 14 * swing, -10],
         climb: [150, 150, 140, 140, 45 + 22 * swing, -25, 45 - 22 * swing, -25],
         crouch: [60, 40, 40, 20, 60, -30, 55, -35],
-        sit: [-38, -22, 40, 55, 84, 4, 78, -4]
+        sit: [-38, -22, 40, 55, 84, 4, 78, -4],
+        // 楊廣（舞桑林外觀）的幾個姿勢：端坐、托腮、攤開手心看螢火蟲、站著伸手摸柳條、慢慢走
+        rest: [20, 70, 10, 55, 84, 4, 78, -4],
+        chin: [20, 70, 25, 185, 84, 4, 78, -4],
+        palm: [20, 70, 30, 95 + 2 * Math.sin(t * 1.5), 84, 4, 78, -4],
+        willow: [-12, -6, 120 + 3 * Math.sin(t * 2.2), 135 + 8 * Math.sin(t * 2.2), -7, -4, 7, 4],
+        attend: [-12, -6, 12, 6, -7, -4, 7, 4],
+        stroll: [-12 - 8 * swing, -6 - 8 * swing, 12 + 8 * swing, 6 + 8 * swing, 13 * swing, 13 * swing - 5, -13 * swing, -13 * swing - 5]
     }[name];
 }
 
@@ -93,15 +101,54 @@ function bend(target, step = Infinity) {
     return blend;
 }
 
+const SEATED = ['sit', 'rest', 'chin', 'palm'];
+// 楊廣的頭在某些姿勢會靠過去一點：往前、往下、歪幾度
+const NODS = { none: [0, 0, 0], chin: [1.2, 2, 9], palm: [.8, .8, 8], willow: [.5, 0, -6] };
+let headAt = [0, 0, 0];
 // 在船上的姿勢
 function drawPose(name, t, lift = 0, step = Infinity) {
     const blend = bend(poseAngles(name, t), step);
-    seated += ((name === 'sit' ? 1 : 0) - seated) * blend;
+    seated += ((SEATED.includes(name) ? 1 : 0) - seated) * blend;
+    const nod = NODS[name] || NODS.none;
+    headAt = headAt.map((value, i) => value + (nod[i] - value) * blend);
     // 站著：最低的那隻腳踩在艙底。坐著：屁股貼著座位
     const reach = Math.max(cos(shape[4]) + cos(shape[5]), cos(shape[6]) + cos(shape[7])) * LEG;
-    hipY = mix(FLOOR - 1.3 - reach - lift, SEAT, seated);
+    hipY = mix(FLOOR - 1.3 - reach * size() - lift, SEAT, seated);
     turn = 0;
     placeMan();
+}
+
+// 舞桑林外觀時船上是楊廣：Q 版、穿大袖紅袍，比火柴人大一點。四肢的角度一樣，只是畫成袖子和裙襬
+const YANG_SIZE = 1.2;
+const size = () => isCalm() ? YANG_SIZE : 1;
+const yang = Object.fromEntries(['arm1', 'arm2', 'skirt', 'hem', 'sash', 'cuffs', 'hands'].map(name => [name, boat.querySelector('.y-' + name)]));
+const faceTurn = boat.querySelector('.y-turn');
+function placeYang() {
+    const f = point => point[0].toFixed(1) + ' ' + point[1].toFixed(1);
+    const joints = (x, y, i, length) => {
+        const mid = [x + sin(shape[i]) * length, y + cos(shape[i]) * length];
+        return [mid, [mid[0] + sin(shape[i + 1]) * length, mid[1] + cos(shape[i + 1]) * length]];
+    };
+    let cuffs = '', hands = '';
+    // 骨架：肩膀在身體兩側，上臂、前臂等長；袖子沿著手臂畫，前臂下面垂著大袖口
+    for (const [name, i, shoulder] of [['arm1', 0, [-4.5, -14.5]], ['arm2', 2, [5.5, -14.5]]]) {
+        const [elbow, hand] = joints(...shoulder, i, 8);
+        const hang = Math.abs(sin(shape[i + 1])) * 6 + 1.5; // 前臂越平，袖口垂得越多
+        const drop = [hand[0], hand[1] + hang];
+        yang[name].setAttribute('d', `M${f(shoulder)}L${f(elbow)}L${f(hand)}M${f(elbow)}L${f(hand)}L${f(drop)}L${((elbow[0] + hand[0]) / 2).toFixed(1)} ${((elbow[1] + hand[1]) / 2 + hang * .8).toFixed(1)}Z`);
+        cuffs += `M${f(hand)}L${f(drop)}`;
+        hands += `M${(hand[0] + sin(shape[i + 1]) * 1.8).toFixed(1)} ${(hand[1] + cos(shape[i + 1]) * 1.8).toFixed(1)}v.1`;
+    }
+    const legA = joints(0, -1, 4, LEG), legB = joints(0, -1, 6, LEG);
+    yang.skirt.setAttribute('d', `M0 -5L${f(legA[0])}L${f(legA[1])}M0 -5L${f(legB[0])}L${f(legB[1])}`);
+    const tip = leg => `M${f([mix(leg[0][0], leg[1][0], .78), mix(leg[0][1], leg[1][1], .78)])}L${f(leg[1])}`;
+    yang.hem.setAttribute('d', tip(legA) + tip(legB));
+    const knee = [(legA[0][0] + legB[0][0]) / 2, (legA[0][1] + legB[0][1]) / 2];
+    const foot = [mix(knee[0], (legA[1][0] + legB[1][0]) / 2, .6), mix(knee[1], (legA[1][1] + legB[1][1]) / 2, .6)];
+    yang.sash.setAttribute('d', [-1.4, 1.6].map(off => `M${off} -6L${f([knee[0] + off, knee[1] - 1])}L${f([foot[0] + off, foot[1]])}`).join(''));
+    yang.cuffs.setAttribute('d', cuffs);
+    yang.hands.setAttribute('d', hands);
+    head.setAttribute('transform', `translate(${(.5 + headAt[0]).toFixed(1)} ${(-25.5 + headAt[1]).toFixed(1)}) rotate(${headAt[2].toFixed(1)})`);
 }
 
 // 照現在的角度、位置和傾斜畫出來，屁股是人的原點
@@ -112,10 +159,58 @@ function placeMan() {
     };
     limbs.setAttribute('d', `M1 -17L0 0${limb(1, -14, 0, 8)}${limb(1, -14, 2, 8)}${limb(0, 0, 4, LEG)}${limb(0, 0, 6, LEG)}`);
     head.setAttribute('transform', 'translate(1.5 -24)');
-    man.setAttribute('transform', `translate(${spot.toFixed(1)} ${hipY.toFixed(1)}) scale(${facing} 1) rotate(${turn.toFixed(1)})`);
+    if (isCalm()) {
+        placeYang();
+        faceTurn.setAttribute('transform', `scale(${facing} 1)`); // 人左右翻的時候臉不跟著翻，痣才會一直在他的左臉
+    }
+    man.setAttribute('transform', `translate(${spot.toFixed(1)} ${hipY.toFixed(1)}) scale(${facing * size()} ${size()}) rotate(${turn.toFixed(1)})`);
 }
 
+// 舞桑林外觀（卜兆圖鑑的獎勵）時他斯文一點：不跳、不下水，只散步、坐著托腮、摸柳枝、看手心
+const isCalm = () => document.documentElement.dataset.look === 'sanglin';
+const isNight = () => document.documentElement.dataset.theme === 'dark';
+function calmAct() {
+    // 祭台那邊他只端坐著，不換姿勢
+    if (!isNight()) return act = Math.abs(spot - seatSpot()) < 1 ? { name: 'rest', time: 0, length: 3600 } : { name: 'walk', time: 0, to: seatSpot(), next: () => { facing = treeSide(); return { name: 'rest', time: 0, length: 3600 }; } };
+    const dice = Math.random();
+    const tree = dice < .45 && willowInReach();
+    const seat = name => ({ name: 'walk', time: 0, to: seatSpot(), next: () => { facing = treeSide(); return { name, time: 0, length: 6 + Math.random() * 4 }; } });
+    if (tree) act = { name: 'walk', time: 0, hold: true, to: tree.to, next: () => { facing = tree.side; return { name: 'willow', time: 0, hold: true, tree: tree.tree, length: 5 + Math.random() * 3 }; } };
+    else act = seat(dice < .7 ? 'chin' : 'palm');
+}
+// 岸邊哪棵柳樹垂下來的長柳條，站在船上伸手摸得到：回傳要站的位置和面向哪邊；摸不到就沒有
+const HAND = [21.7, -45.6]; // 伸手時手的位置（船的座標，相對於站的地方）
+function willowInReach() {
+    const trees = [...document.querySelectorAll('.willows svg')];
+    if (!trees.length) return null;
+    const scale = boat.offsetWidth / 132;
+    const frame = body.querySelector('svg').getBoundingClientRect();
+    const center = frame.left + frame.width / 2;
+    const handY = frame.top + (HAND[1] + 78) * scale;
+    const row = trees[0].getBoundingClientRect().top;
+    let best = null;
+    for (const tree of trees) {
+        const box = tree.getBoundingClientRect();
+        if (!box.width || Math.abs(box.top - row) > 2 || box.top + 160 < handY) continue; // 換到下一列的樹看不到；柳條垂不到手的高度也不算
+        for (const side of [1, -1]) {
+            const to = (box.left + Number(tree.dataset.reach) - center) / scale - side * HAND[0];
+            if (Math.abs(to) <= 28 && (!best || Math.abs(to - spot) < Math.abs(best.to - spot))) best = { to, side, tree };
+        }
+    }
+    return best;
+}
+let touched = null; // 正被他撥著的那棵柳樹
+function touch(tree) {
+    if (tree === touched) return;
+    touched?.classList.remove('touched');
+    tree?.classList.add('touched');
+    touched = tree;
+}
+// 手上的東西：晚上摸的是柳枝、手心是螢火蟲；白天攤開手是在接雨，沒有東西
+const propFor = name => isCalm() && isNight() && name === 'palm' ? 'glow' : '';
+
 function nextAct() {
+    if (isCalm()) return calmAct();
     if (clock > nextSwim) {
         const side = swimSide();
         act = { name: 'walk', time: 0, to: side * 34, next: () => ({ name: 'swim', phase: 'dive', time: 0, side }) };
@@ -138,15 +233,15 @@ function sitDown() {
 }
 function walk(step) {
     const left = act.to - spot;
-    const stride = 26 * step;
+    const stride = (isCalm() ? 13 : 26) * step;
     if (Math.abs(left) > stride) {
         facing = Math.sign(left);
         spot += facing * stride;
-        return drawPose('walk', act.time, 0, step);
+        return drawPose(isCalm() ? 'stroll' : 'walk', act.time, 0, step);
     }
     spot = act.to;
     act = act.next();
-    drawPose('stand', 0, 0, step);
+    drawPose(isCalm() ? 'attend' : 'stand', 0, 0, step);
 }
 const newSpot = () => Math.random() * 52 - 26;
 function treeSide() {
@@ -295,7 +390,7 @@ function drawWater(step) {
 
 function floatBoat(step, isBusy) {
     clock += step;
-    if (!isBusy && !isSwimming()) drift += step; // 有人在跟他說話，或他下水時，船先停住
+    if (!isBusy && !isSwimming() && !act?.hold) drift += step; // 有人在跟他說話，或他下水時，船先停住
     dipSpeed += (-90 * dip - 5 * dipSpeed) * step;
     dip += dipSpeed * step;
     tiltSpeed += (-60 * (tilt - (isInWater() ? 0 : Math.max(-62, Math.min(62, spot)) * .06)) - 4 * tiltSpeed) * step;
@@ -315,11 +410,12 @@ function tick(time) {
     last = time;
     const isBusy = !talk.hidden || body.matches(':hover, :focus-visible');
     const isHopping = act.name === 'hop';
+    if (isCalm() && isSwimming()) { goOverboard(false); splash = null; nextAct(); } // 楊廣不下水
     if (isSwimming()) swim(step, isBusy);
     // 有人在看他、跟他說話時先站好；跳到一半就先落地
     else if (isBusy && !(isHopping && act.time % HOP > step)) {
         if (isHopping) nextAct();
-        drawPose(talk.hidden ? 'stand' : 'wave', time / 1000, 0, step);
+        drawPose(isCalm() ? (SEATED.includes(act.name) ? 'rest' : 'attend') : talk.hidden ? 'stand' : 'wave', time / 1000, 0, step);
     } else {
         act.time += step;
         if (isHopping) hop(step);
@@ -329,6 +425,8 @@ function tick(time) {
             if (act.time >= act.length) nextAct();
         }
     }
+    man.dataset.prop = isBusy || isSwimming() ? '' : propFor(act.name);
+    touch(!isBusy && act.name === 'willow' && act.time > .4 ? act.tree.querySelector('.t-long') : null);
     floatBoat(step, isBusy);
     if (!talk.hidden) placeTalk();
     frame = requestAnimationFrame(tick);
@@ -356,9 +454,15 @@ function hush() {
     talk.hidden = true;
 }
 
+// 洛陽城外觀（卜兆圖鑑的獎勵，深色）時，船上換成穿紅衣戴冠的古裝火柴人，說的話也不一樣；用 CSS 換衣服
+const COURT_LINES = ['你點我幹嘛', '大逆不道', '這是我家，當然有我老婆。'];
+// 祭台外觀（淺色）時的台詞
+const ALTAR_LINES = ['殷鑑不遠？', '你找誰？', '這裡的東西是我家的孩子寫的'];
+const linesNow = () => !isCalm() ? LINES : isNight() ? COURT_LINES : ALTAR_LINES;
 function poke() {
     // 第三句還在說的時候再點一下，就不用等
-    if (pokes === LINES.length) return goToAbout();
+    const LINES = linesNow();
+    if (pokes >= LINES.length) return goToAbout();
     const line = LINES[pokes++];
     say(isInWater() ? `oOoOoO（${line}）` : line, 4500);
     if (pokes < LINES.length) return;
@@ -382,11 +486,13 @@ function start() {
     placeBoat();
     goOverboard(false);
     act = splash = null;
+    touch(null);
     drawWater(0);
     if (!isAboard() || reducedMotion.matches || !inView) {
         facing = treeSide();
         spot = seatSpot();
-        return drawPose('sit', 0);
+        man.dataset.prop = '';
+        return drawPose(isCalm() ? (isNight() ? 'chin' : 'rest') : 'sit', 0);
     }
     last = performance.now();
     spot = Math.max(-34, Math.min(34, spot));
