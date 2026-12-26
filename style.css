@@ -167,11 +167,11 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 /* 貞的動畫（全長約 2 秒）：線香灼腹甲背面的圓凹 → 翻面 → 正面裂出卜形兆紋，跳出「卜」 */
 .oracle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); cursor: pointer; animation: oracle-in .2s ease-out; }
 .oracle svg { width: min(20.5rem, 86vw); overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
-.oracle-plate { fill: #e7d8b4; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
+.oracle-plate { fill: #dcbb8a; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
 .oracle-back .oracle-plate { fill: #cf9f6c; }
 .oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
 .oracle-pits { fill: #a3764a; stroke: #7a5532; stroke-width: 1; }
-.oracle-spots { fill: #a98f5f; opacity: .45; }
+.oracle-spots { fill: #9a7446; opacity: .45; }
 .oracle-back, .oracle-front { transform-origin: 100px 140px; animation: oracle-back 2s linear forwards; }
 .oracle-front { transform: scaleX(0); animation-name: oracle-front; }
 .oracle-incense { animation: oracle-incense 2s ease-out forwards; }
