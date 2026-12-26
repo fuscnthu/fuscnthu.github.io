@@ -2,7 +2,7 @@ import { plantGarden } from './garden.js?v=17';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
-import { callStickman, YANG_HEAD } from './stickman.js?v=27';
+import { callStickman, YANG_HEAD } from './stickman.js?v=30';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 import { festivalsOn, noBirthdayToday } from './festival.js?v=2';
 
@@ -1060,11 +1060,11 @@ async function renderAbout(id) {
     setPage('自我介紹', `<div class="about-page">
         ${document.documentElement.dataset.look === 'sanglin' ? `<div class="lounger court">
             <p><span class="clause">自己看。</span></p>
-            <svg viewBox="-26 -68 54 70" aria-hidden="true"><path class="y-robe" stroke-width="1" d="M-17 0Q-19 -13 -7 -17H7Q19 -13 17 0Z"/><path class="y-dark" stroke-width="4" stroke-linecap="butt" d="M-17.500 -1.500H17.500"/><path class="y-pleat" d="M-13 -3.500v4M-8.500 -3.500v4M-4 -3.500v4M.5 -3.500v4M5 -3.500v4M9.500 -3.500v4M14 -3.500v4"/><path class="y-robe" stroke-width="1" d="M-7.500 -31Q0 -33 7.500 -31L7 -16H-7Z"/><path class="y-collar" d="M-4 -32L1 -23L5 -32"/><path class="y-sash" stroke-width="2.4" d="M-2.500 -15L-4.500 -4M2 -15L5.500 -4"/><path class="y-sash" stroke-width="2.6" stroke-linecap="butt" d="M-6.800 -15.200H6.800"/><path class="y-belt" stroke-width="3" d="M-7.200 -18H7.200"/><path class="y-studs" d="M-6 -18H6.500"/><path class="y-cord" d="M0 -14.500q-3 3 0 4q3 -1 0 -4M0 -14.500l-1.500 6M0 -14.500l2 6"/>
-            <path class="y-robe" stroke-width="5.500" d="M-7 -28.500L-12.500 -19L-8 -30L-5.500 -29L-8 -13Z"/><path class="y-dark" stroke-width="2.200" d="M-9.500 -30.500L-5 -29"/><circle class="y-hand" cx="-7" cy="-33" r="2.300"/>
-            <path class="y-robe" stroke-width="5.500" d="M7 -28.500L13 -21L15 -31L18 -29.500L16.500 -12Z"/><path class="y-dark" stroke-width="2.200" d="M13.500 -32L18.500 -30"/>
-            <g transform="translate(0 -42) rotate(-5) scale(1.12)">${YANG_HEAD}<path class="y-hair" d="M-7.600 -5.800L-6.800 -1.200L-4.700 -5.500L-2.200 -2.300L-.2 -5.800L2.300 -2.600L4.400 -5.500L6.900 -1.200L7.700 -5.800Z"/></g>
-            <circle class="mirror" cx="19" cy="-41" r="6.500"/><path class="mirror-shine" d="M15.500 -43Q17 -46.500 20.500 -46"/><circle class="y-hand" cx="16.500" cy="-34" r="2.300"/></svg>
+            <svg viewBox="-28 -78 60 80" aria-hidden="true"><path class="y-robe" d="M-19 0Q-22 -14 -9 -19H9Q22 -14 19 0Z"/><path class="y-fold" d="M-9 -19Q-15 -12 -13 -4M9 -19Q15 -12 13 -4"/><path class="y-hemband" d="M-20.300 -4.500Q0 -2 20.300 -4.500L19 0H-19Z"/><path class="y-pleat" d="M-14.500 -3.500v3.500M-9.500 -3v3M-4.800 -2.800v2.800M0 -2.700v2.700M4.800 -2.800v2.800M9.500 -3v3M14.500 -3.500v3.500"/><path class="y-robe" d="M-9 -30.500Q0 -34 9 -30.500L8 -16H-8Z"/><ellipse class="y-shade" cx="0" cy="-31" rx="8.500" ry="3"/><path class="y-collar" d="M-4.500 -32.500L1 -23L5.500 -32.500"/><path class="y-sash" stroke-width="2.600" d="M-2.800 -15L-5 -5M2.300 -15L6 -5"/><path class="y-sash" stroke-width="2.800" stroke-linecap="butt" d="M-7.800 -15H7.800"/><path class="y-belt" stroke-width="3.200" d="M-8.200 -18H8.200"/><path class="y-studs" d="M-6.500 -18H7"/><path class="y-cord" stroke-width=".9" d="M0 -14.500q-3.200 3 0 4q3.200 -1 0 -4M0 -14.500l-1.600 6.500M0 -14.500l2.200 6.500"/>
+            <path class="y-robe" d="M-8.500 -30L-17 -18Q-18.500 -9 -11.500 -10.500L-6 -31.500Z"/><path class="y-fold" d="M-16 -17.500Q-13 -15.500 -11.500 -18"/><path class="y-hemband" d="M-10.800 -33L-5.500 -32L-6.300 -28.500L-11.800 -29.800Z"/>
+            <path class="y-robe" d="M8.500 -30L17.500 -20.500Q20 -10 22.500 -17L22 -34.500L15.500 -35.500L14 -27Z"/><path class="y-fold" d="M17 -21Q19 -20 20.500 -23"/><path class="y-hemband" d="M15.300 -38.500L22.200 -37.500L22 -34L15.500 -35Z"/>
+            <g transform="translate(0 -44) rotate(-5) scale(1.45)">${YANG_HEAD}<path class="y-hair" d="M-7.600 -5.800L-6.800 -1.200L-4.700 -5.500L-2.200 -2.300L-.2 -5.800L2.300 -2.600L4.400 -5.500L6.900 -1.200L7.700 -5.800Z"/></g>
+            <circle class="y-hand" cx="-9.300" cy="-34.500" r="2.800"/><circle class="mirror" cx="22.500" cy="-47" r="7.500"/><circle class="mirror-face" cx="22.500" cy="-47" r="5.300"/><path class="mirror-shine" d="M19 -49Q20.500 -52 23.500 -51.500"/><circle class="y-hand" cx="18.800" cy="-39.800" r="2.800"/></svg>
         </div>` : `<div class="lounger">
             <p>${AT_ABOUT.split(/(?<=[，。！？])/).map(part => `<span class="clause">${escapeHtml(part)}</span>`).join('')}</p>
             <svg viewBox="-24 -37 40 38" aria-hidden="true"><path d="M4 -18L0 -1L-9 -11L-13 -1M4 -15L10 -9L12 -1"/><path class="foot" d="M0 -1L-7 -13L-18 -10"/><circle cx="4.500" cy="-25" r="7"/><path class="face" d="M3 -26.500v.1M-.5 -26.500v.1M3.500 -22.800Q1 -20.600 -1 -23.400"/><use href="#blossom" x="4" y="-37" width="9" height="9"/></svg>
