@@ -334,9 +334,11 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .t-willow { fill: none; stroke: #a9d672; stroke-width: 1.25; stroke-linecap: round; }
 .t-back .t-strand { stroke: #4d7440; }
 .t-back .t-willow { stroke: #6fa255; }
-.t-long.touched { animation: willow-touch 1.3s ease-in-out infinite alternate; }
-@keyframes willow-touch { from { transform: skewX(-3.5deg); } to { transform: skewX(3.5deg); } }
-@media (prefers-reduced-motion: reduce) { .t-long.touched { animation: none; } }
+.t-long.touched { animation: willow-touch 1s ease-in-out infinite alternate; }
+.t-long.settling { animation: willow-settle 2.6s ease-out; }
+@keyframes willow-touch { from { transform: skewX(-8deg); } to { transform: skewX(8deg); } }
+@keyframes willow-settle { 0% { transform: skewX(7deg); } 25% { transform: skewX(-5deg); } 50% { transform: skewX(3deg); } 75% { transform: skewX(-1.5deg); } 100% { transform: skewX(0); } }
+.fireflies i.guest { animation: fly-blink 1.4s ease-in-out infinite alternate; transition: transform 2.6s ease-in-out; }
 /* 螢火蟲：只有洛陽城外觀有 */
 .fireflies { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% - 96px); height: 190px; pointer-events: none; z-index: 2; }
 [data-look="sanglin"][data-theme="dark"] .fireflies { display: block; }
@@ -350,8 +352,10 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .t-crown { fill: #4f8a54; }
 .t-leaf { fill: #7fb56f; }
 .t-berry { fill: #4a2452; }
-@media (prefers-reduced-motion: no-preference) and (min-width: 801px) { .t-sway { animation: willow-sway 6s ease-in-out infinite alternate; } }
-@keyframes willow-sway { from { transform: skewX(-1.6deg); } to { transform: skewX(1.6deg); } }
+/* 風吹：從枝頭開始斜，越往下擺得越多。只動 transform，手機也輕 */
+@media (prefers-reduced-motion: no-preference) { .t-sway, .t-long:not(.touched, .settling) { animation: willow-sway 4.5s ease-in-out infinite alternate; } }
+@keyframes willow-sway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
+@media (prefers-reduced-motion: reduce) { .t-long { animation: none !important; } }
 @media (max-width: 800px) { .grove { right: calc(7% + 200px); padding: 0 40px 0 10px; } .grove.mulberries { right: calc(7% + 220px); padding-right: 24px; } }
 [data-look="sanglin"][data-theme="dark"] .city-bank, [data-look="sanglin"][data-theme="light"] .altar-bank { display: block; }
 .b-stone { fill: #5d706a; }
@@ -714,15 +718,11 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .man circle { fill: var(--panel); }
 .man .face { stroke-width: 1.6; }
 .man use { stroke: none; }
-.man .prop, .yang-body, .yang-front, .yang-head { display: none; }
-.man[data-prop="glow"] .glow { display: block; }
-.man .glow circle { fill: #e9f58a; stroke: none; }
-.man .glow .halo { fill: rgb(220 245 130 / .4); animation: firefly 1.6s ease-in-out infinite alternate; }
-@keyframes firefly { from { opacity: .25; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .man .glow .halo { animation: none; } }
+.yang-body, .yang-front, .yang-head, .yang-side { display: none; }
 /* 舞桑林外觀：船上換成楊廣（黑高冠、大袖紅袍、黑腰帶、兩條白長帶） */
 [data-look="sanglin"] .boat .man .limbs, [data-look="sanglin"] .boat .head > circle, [data-look="sanglin"] .boat .head > .face, [data-look="sanglin"] .boat .head > use { display: none; }
-[data-look="sanglin"] .boat :is(.yang-body, .yang-front, .yang-head) { display: block; }
+[data-look="sanglin"] .boat :is(.yang-body, .yang-front) { display: block; }
+[data-look="sanglin"][data-theme="light"] .boat .yang-head, [data-look="sanglin"][data-theme="dark"] .boat .yang-side { display: block; }
 .y-robe { fill: #bb4340; stroke: #bb4340; stroke-width: 5; }
 .y-skirt { stroke-width: 9.5; }
 .y-dark { fill: none; stroke: #8d1513; }
@@ -735,6 +735,10 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .y-hands { fill: none; stroke: #f8e3da; stroke-width: 3.4; }
 :is(.man, .lounger) .y-skin { fill: #fbeae3; stroke: #3a1a16; stroke-width: 1.2; }
 .y-hair { fill: #5c1d1a; stroke: none; }
+.y-burn { fill: none; stroke: #5c1d1a; stroke-width: 1.7; }
+.y-lobe { fill: #fbeae3; stroke: #3a1a16; stroke-width: .8; }
+.y-lash { fill: none; stroke: #3a1a16; stroke-width: .6; }
+[data-look="sanglin"][data-theme="dark"] .boat .y-skirt { stroke-width: 11.5; }
 .y-face { fill: none; stroke: #3a1a16; stroke-width: 1.1; }
 :is(.man, .lounger) .y-mole { fill: #3a1a16; stroke: none; }
 .y-ear { fill: none; stroke: #d3221d; stroke-width: 1.5; }
@@ -753,6 +757,11 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 /* 楊廣比較高，對話框再往上；說話時整艘船排到柳條和螢火蟲前面，字才不會被蓋住 */
 [data-look="sanglin"] .stickman-talk { bottom: 112px; }
 .boat:has(.stickman-talk:not([hidden])) { z-index: 5; }
+/* 自己吟詩時只有詩句，一句淡出再換下一句 */
+.stickman-talk.reciting .link-button { display: none; }
+.stickman-talk.reciting p { font-family: var(--serif); transition: opacity .45s; }
+.stickman-talk p.fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .stickman-talk.reciting p { transition: none; } }
 .stickman-talk .link-button { font-size: .8125rem; }
 .about-page { max-width: 42rem; margin: 0 auto; }
 .about { padding: 2rem 2.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--grain), var(--panel); box-shadow: var(--lift); font-family: var(--serif); line-height: 1.9; }

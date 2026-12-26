@@ -2,7 +2,7 @@ import { plantGarden } from './garden.js?v=17';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
-import { callStickman, YANG_HEAD } from './stickman.js?v=20';
+import { callStickman, YANG_HEAD } from './stickman.js?v=27';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 import { festivalsOn, noBirthdayToday } from './festival.js?v=2';
 

@@ -5,7 +5,7 @@ const { readNovel, readText, readCollections, readGroup } = require('./novel_met
 const { writeSharePages, hideNumbers, SHARE_DIR } = require('./share_pages');
 
 const IGNORE_DIRS = ['.git', 'node_modules', '.github', 'scripts', '.claude', 'Obsidian工具', 'textures', SHARE_DIR];
-const IGNORE_FILES = ['.DS_Store', '.nojekyll', 'metadata.json', 'README.md', '自我介紹.md', '故事集簡介.md', '節日.md', '隱藏咚咚.txt', '精選推薦.md', 'LICENSE', 'index.html', 'style.css', 'script.js', 'icon.png', 'site.webmanifest', 'package.json', 'package-lock.json'];
+const IGNORE_FILES = ['.DS_Store', '.nojekyll', 'metadata.json', 'README.md', '自我介紹.md', '故事集簡介.md', '節日.md', '吟詩.md', '隱藏咚咚.txt', '精選推薦.md', 'LICENSE', 'index.html', 'style.css', 'script.js', 'icon.png', 'site.webmanifest', 'package.json', 'package-lock.json'];
 // 網站/頁面自己的資源檔（樣式、程式、資料），不列入檔案瀏覽清單
 const IGNORE_EXTS = ['.js', '.css', '.json', '.cmd', '.ps1'];
 
