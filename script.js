@@ -286,7 +286,7 @@ function renderHome() {
             </div>
             <div>
                 ${box('最近收錄', `<ul class="link-list">${latest.map(novel => `
-                    <li class="with-note"><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a><span class="meta">${chineseDate(novel.written)}</span></li>`).join('')}</ul>`)}
+                    <li class="with-note"><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a><span class="meta">${novel.written}</span></li>`).join('')}</ul>`)}
                 ${isPeeking() ? box('設定', settingsTree(ofType('document')), allPeopleButton()) : ''}
                 ${peekButton()}
             </div>
@@ -402,7 +402,7 @@ function renderContents(name, list) {
 
 // ---------- 尋他 ----------
 
-// 2026-04-24 → 二〇二六年四月二十四日；只寫到年或月的就到那裡為止
+// 摘句圖卡上的日期用國字（網站上照原本的數字）：2026-04-24 → 二〇二六年四月二十四日；只寫到年或月的就到那裡為止
 const DIGITS = '〇一二三四五六七八九';
 const chineseNumber = n => (n >= 20 ? DIGITS[Math.floor(n / 10)] : '') + (n >= 10 ? '十' : '') + (n % 10 || !n ? DIGITS[n % 10] : '');
 function chineseDate(date) {
@@ -956,7 +956,7 @@ async function renderReader(item, id) {
     const hasOwnTitle = fragment.firstElementChild?.tagName === 'H1';
     const meta = [
         item.words && `${formatNumber(item.words)} 字`,
-        item.written ? `${chineseDate(item.written)}寫` : item.date && `${chineseDate(item.date)}收錄`
+        item.written ? `${item.written} 寫` : item.date && `${item.date} 收錄`
     ].filter(Boolean).join('　');
 
     setPage(item.title, `
