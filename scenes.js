@@ -181,6 +181,7 @@ function paintCity(pen) {
     mist(pen, 480, 250, 330, 26, [28, 56, 44], .55);
 
     // 中間凹進去的門樓：城台、三個門洞、兩重簷的正殿
+    platform(pen, 300, 700, 214, 272, 0); // 連廊下面的城牆，把中間和兩邊的闕台接起來
     platform(pen, 404, 596, 214, 272, 0);
     for (const x of [470, 500, 530]) gate(pen, x, 272, 15, 26);
     storey(pen, 420, 580, 196, 214, 9);
@@ -221,8 +222,9 @@ function paintCity(pen) {
 
     // 燈火：廊下一排，城牆上幾盞
     for (let i = 0; i < 26; i++) {
-        const x = 300 + random() * 420;
-        const y = random() < .5 ? 266 : 212 - random() * 3;
+        const high = random() < .5; // 一半掛在連廊的簷下，一半在前面那道城牆的牆頭
+        const x = high ? 316 + random() * 368 : 300 + random() * 420;
+        const y = high ? 212 - random() * 3 : 266;
         mist(pen, x, y, 7, 7, CITY.lamp, .5);
         pen.fillStyle = rgba([255, 232, 170]);
         pen.fillRect(x - .7, y - .7, 1.4, 1.4);
@@ -344,26 +346,41 @@ function squareDing(pen, x, bottom, size) {
     glint(pen, x - w * .42, top + h * .16, 3 * size);
 }
 
-// 爵：酒器，三隻尖足
-function goblet(pen, x, bottom, size) {
-    pen.fillStyle = bronzeFill(pen, x - 12 * size, x + 12 * size);
-    pen.beginPath();
-    pen.moveTo(x - 15 * size, bottom - 30 * size);
-    pen.quadraticCurveTo(x - 4 * size, bottom - 27 * size, x + 13 * size, bottom - 33 * size);
-    pen.quadraticCurveTo(x + 5 * size, bottom - 20 * size, x + 5 * size, bottom - 14 * size);
-    pen.lineTo(x - 5 * size, bottom - 14 * size);
-    pen.quadraticCurveTo(x - 5 * size, bottom - 22 * size, x - 15 * size, bottom - 30 * size);
+// 燕子：黑色、剪刀尾，水墨的幾筆。頭朝右，turn 是抬頭或俯衝的角度
+function swallow(pen, x, y, size, turn) {
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(turn * Math.PI / 180);
+    pen.scale(size, size);
+    pen.fillStyle = 'rgba(22,28,30,.9)';
+    pen.beginPath(); // 身體
+    pen.ellipse(0, 0, 9, 3.2, 0, 0, 6.3);
     pen.fill();
-    pen.strokeStyle = rgba(ALTAR.bronze);
-    pen.lineWidth = 2 * size;
-    pen.lineCap = 'round';
-    for (const leg of [-9, 0, 9]) {
-        pen.beginPath();
-        pen.moveTo(x + leg * .4 * size, bottom - 14 * size);
-        pen.lineTo(x + leg * size, bottom);
-        pen.stroke();
-    }
-    glint(pen, x - 2 * size, bottom - 25 * size, 2.2 * size);
+    pen.beginPath(); // 頭
+    pen.arc(8.5, -.8, 2.8, 0, 6.3);
+    pen.fill();
+    pen.beginPath(); // 上面那片翅膀，往後掠
+    pen.moveTo(4, -1);
+    pen.quadraticCurveTo(-2, -16, -16, -21);
+    pen.quadraticCurveTo(-7, -10, -4, -1);
+    pen.fill();
+    pen.beginPath(); // 下面那片
+    pen.moveTo(3, 1);
+    pen.quadraticCurveTo(0, 12, -11, 17);
+    pen.quadraticCurveTo(-5, 8, -4, 1);
+    pen.fill();
+    pen.beginPath(); // 剪刀尾
+    pen.moveTo(-7, -1.6);
+    pen.quadraticCurveTo(-15, -3, -24, -6.5);
+    pen.lineTo(-13, 0);
+    pen.lineTo(-24, 6);
+    pen.quadraticCurveTo(-15, 3, -7, 1.6);
+    pen.fill();
+    pen.fillStyle = 'rgba(236,226,206,.9)'; // 白肚子
+    pen.beginPath();
+    pen.ellipse(1.5, 1.6, 5, 1.2, 0, 0, 6.3);
+    pen.fill();
+    pen.restore();
 }
 
 function paintAltar(pen) {
@@ -409,30 +426,25 @@ function paintAltar(pen) {
 
     // 夯土祭台：一塊厚土，上緣不平
     pen.beginPath();
-    pen.moveTo(330, 300);
-    pen.lineTo(338, 238);
-    for (let x = 338; x <= 596; x += 12) pen.lineTo(x, 236 + random() * 3);
-    pen.lineTo(604, 300);
+    pen.moveTo(326, 300);
+    pen.lineTo(334, 239);
+    pen.lineTo(600, 239);
+    pen.lineTo(608, 300);
     pen.closePath();
     const block = pen.createLinearGradient(0, 236, 0, 300);
     block.addColorStop(0, rgba(ALTAR.earth));
     block.addColorStop(1, rgba(ALTAR.earthDark));
     pen.fillStyle = block;
     pen.fill();
-    pen.fillStyle = rgba(ALTAR.earthLight); // 台面
-    pen.beginPath();
-    pen.moveTo(334, 240);
-    pen.lineTo(352, 226);
-    pen.lineTo(584, 226);
-    pen.lineTo(600, 240);
-    pen.fill();
-    // 夯土一層一層的痕跡和雨水流下來的深色
+    // 夯土一層一層的痕跡和雨水流下來的深色，都裁在祭台正面裡面
+    pen.save();
+    pen.clip();
     pen.strokeStyle = rgba(ALTAR.earthDark, .45);
     pen.lineWidth = .7;
     for (let y = 250; y < 300; y += 10) {
         pen.beginPath();
-        pen.moveTo(334, y);
-        pen.lineTo(602, y + random() * 2);
+        pen.moveTo(320, y);
+        pen.lineTo(614, y + random() * 2);
         pen.stroke();
     }
     for (let i = 0; i < 16; i++) {
@@ -444,17 +456,37 @@ function paintAltar(pen) {
         pen.lineTo(x + random() * 3, 250 + random() * 38);
         pen.stroke();
     }
+    pen.restore();
+    pen.fillStyle = rgba(ALTAR.earthLight); // 台面
+    pen.beginPath();
+    pen.moveTo(334, 240);
+    pen.lineTo(350, 226);
+    pen.lineTo(584, 226);
+    pen.lineTo(600, 240);
+    pen.fill();
 
     // 台上的柴堆：澆熄了，只剩焦黑的木頭和一點灰
     pen.fillStyle = rgba(ALTAR.ash, .7);
     pen.beginPath();
-    pen.ellipse(468, 229, 62, 5, 0, 0, 6.3);
+    pen.ellipse(467, 229, 66, 5, 0, 0, 6.3);
     pen.fill();
-    const logs = [[420, 224, 100, -4, 9], [432, 214, 84, 5, 8], [446, 205, 66, -8, 7.5], [424, 208, 54, 16, 7], [486, 220, 52, -24, 7], [456, 198, 44, 12, 6.5], [470, 193, 34, -16, 6]];
-    for (const [x, y, length, tilt, thick] of logs) {
+    // 一層一層疊起來：每根都壓在下面那層上，最底下貼著台面；兩邊各斜靠一根。[x1, y1, x2, y2, 粗細]
+    const logs = [ // 左右對稱，正中間是 x = 467
+        [403, 225, 433, 209, 7], [531, 225, 501, 209, 7],
+        [411, 221.5, 523, 221.5, 9],
+        [425, 213, 509, 213, 8.5],
+        [438, 205, 496, 205, 8],
+        [450, 197.5, 484, 197.5, 7.5]
+    ];
+    for (const [x1, y1, x2, y2, thick] of logs) {
+        const length = Math.hypot(x2 - x1, y2 - y1);
         pen.save();
-        pen.translate(x, y);
-        pen.rotate(tilt * Math.PI / 180);
+        pen.translate(x1, y1);
+        pen.rotate(Math.atan2(y2 - y1, x2 - x1));
+        pen.fillStyle = 'rgba(12,10,10,.42)'; // 壓在下面那層上的陰影
+        pen.beginPath();
+        pen.roundRect(1, -thick / 2 + 2.4, length, thick, thick / 2.4);
+        pen.fill();
         const bark = pen.createLinearGradient(0, -thick / 2, 0, thick / 2);
         bark.addColorStop(0, rgba([96, 84, 74]));
         bark.addColorStop(.5, rgba(ALTAR.char));
@@ -475,7 +507,7 @@ function paintAltar(pen) {
     for (const [shift, w] of [[0, 9], [5, 5]]) {
         pen.lineWidth = w;
         pen.beginPath();
-        pen.moveTo(472 + shift, 190);
+        pen.moveTo(465 + shift, 196);
         pen.bezierCurveTo(456 + shift, 160, 496 + shift, 138, 474 + shift, 104);
         pen.bezierCurveTo(462 + shift, 84, 486 + shift, 66, 478 + shift, 44);
         pen.stroke();
@@ -483,16 +515,20 @@ function paintAltar(pen) {
     mist(pen, 476, 78, 40, 46, [247, 247, 234], .55);
 
     // 台前的銅器：剛鑄好，金亮亮的
-    for (const [x, w] of [[386, 34], [472, 24], [548, 30], [622, 18]]) { // 濕地上的倒影
+    for (const [x, w] of [[392, 34], [467, 22], [542, 30]]) { // 濕地上的倒影
         pen.fillStyle = rgba(ALTAR.bronze, .3);
         pen.beginPath();
         pen.ellipse(x, 311, w, 4, 0, 0, 6.3);
         pen.fill();
     }
-    goblet(pen, 622, 310, .82);
-    squareDing(pen, 548, 310, 1.12);
-    goblet(pen, 472, 311, 1);
-    ding(pen, 386, 311, 1.42);
+    ding(pen, 467, 309, .92);
+    squareDing(pen, 542, 310, 1.2);
+    ding(pen, 392, 311, 1.42);
+
+    // 天上幾隻燕子（玄鳥）
+    swallow(pen, 586, 74, 1.25, -14);
+    swallow(pen, 664, 116, .85, 10);
+    swallow(pen, 396, 96, .7, -24);
 
     // 斜斜的雨絲（畫上去的，不會動）
     pen.lineCap = 'round';

@@ -172,7 +172,7 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .oracle-bone path { fill: none; stroke-linecap: round; }
 .bone-dark { stroke: rgb(110 72 34 / .2); stroke-width: .7; }
 .bone-light { stroke: rgb(255 246 222 / .34); stroke-width: .9; }
-.bone-dots { fill: rgb(104 66 30 / .26); }
+.bone-dots { fill: rgb(104 66 30 / .16); }
 .bone-rim { stroke: rgb(255 244 214 / .42); stroke-width: 7; stroke-linejoin: round; }
 .oracle-back .oracle-plate { fill: #cf9f6c; }
 .oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
@@ -322,6 +322,21 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .city-bank { width: 300px; }
 .altar-bank { width: 220px; }
 [data-look="sanglin"] .plum-bank { display: none; }
+/* 岸邊的小草換成一排樹：深色楊柳、淺色桑林。右邊留給城門或祭台 */
+.grove { display: none; position: absolute; left: 0; right: calc(7% + 318px); bottom: calc(100% - 64px); height: 150px; overflow: hidden; pointer-events: none; }
+.grove.mulberries { right: calc(7% + 236px); }
+.grove svg { display: block; }
+.grove { mask-image: linear-gradient(to left, transparent, #000 50px); }
+[data-look="sanglin"] .g-grass { visibility: hidden; }
+[data-look="sanglin"][data-theme="dark"] .willows, [data-look="sanglin"][data-theme="light"] .mulberries { display: block; }
+.t-trunk { fill: none; stroke: #4c3a2a; stroke-linecap: round; }
+.t-willow { fill: none; stroke: #8fbf86; stroke-width: 1.3; stroke-linecap: round; opacity: .9; }
+.t-crown { fill: #4f8a54; }
+.t-leaf { fill: #7fb56f; }
+.t-berry { fill: #4a2452; }
+@media (prefers-reduced-motion: no-preference) and (min-width: 801px) { .t-willow { animation: willow-sway 6s ease-in-out infinite alternate; } }
+@keyframes willow-sway { from { transform: skewX(-2.5deg); } to { transform: skewX(2.5deg); } }
+@media (max-width: 800px) { .grove { right: calc(7% + 226px); } .grove svg { transform: scale(.8); transform-origin: left bottom; } }
 [data-look="sanglin"][data-theme="dark"] .city-bank, [data-look="sanglin"][data-theme="light"] .altar-bank { display: block; }
 .b-stone { fill: #5d706a; }
 .b-gate { fill: #0c1211; }
@@ -654,7 +669,6 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .omen-grid span { font-weight: 600; }
 .omen-grid small { display: block; color: var(--muted); font-weight: 400; }
 .omen-grid .missing svg { background: color-mix(in srgb, var(--text) 12%, transparent); }
-.omen-grid .missing path { stroke: var(--text); opacity: .13; }
 .omen-grid .missing span { color: var(--muted); font-weight: 400; }
 .omen-reward { margin-top: 1.5rem; }
 .omen-reward p { margin: .6rem 0; }

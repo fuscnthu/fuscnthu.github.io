@@ -52,24 +52,58 @@ function plumBank() {
 const eave = (x1, x2, y, rise, inset) => `<path class="b-roof" d="M${x1 - 3} ${y - 3}Q${x1 + inset * .4} ${y - 1} ${x1 + inset} ${y - rise}H${x2 - inset}Q${x2 - inset * .4} ${y - 1} ${x2 + 3} ${y - 3}Q${(x1 + x2) / 2} ${y + 3} ${x1 - 3} ${y - 3}Z"/>`;
 const hall = (x1, x2, y1, y2) => `<rect class="b-wood" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}"/>` + Array.from({ length: Math.round((x2 - x1) / 9) }, (_, i) => `<rect class="b-lamp" x="${x1 + 2.5 + i * 9}" y="${y1 + 2}" width="4.5" height="${y2 - y1 - 3}"/>`).join('');
 const CITY_BANK = `<svg class="city-bank" viewBox="0 0 300 152" aria-hidden="true">
-    <path class="b-stone" d="M96 152V96h108v56ZM20 152 34 92h52l14 60ZM200 152l14-60h52l14 60Z"/>
+    <path class="b-stone" d="M60 152V96h180v56ZM20 152 34 92h52l14 60ZM200 152l14-60h52l14 60Z"/>
     <path class="b-gate" d="M128 152v-20q5-7 10 0v20ZM145 152v-20q5-7 10 0v20ZM162 152v-20q5-7 10 0v20Z"/>
     ${hall(106, 194, 82, 96)}${eave(96, 204, 84, 12, 9)}${hall(116, 184, 58, 72)}${eave(102, 198, 60, 20, 18)}
     ${hall(40, 80, 80, 92)}${eave(32, 88, 82, 9, 6)}${hall(46, 74, 62, 73)}${eave(36, 84, 64, 13, 8)}
     ${hall(220, 260, 80, 92)}${eave(212, 268, 82, 9, 6)}${hall(226, 254, 62, 73)}${eave(216, 264, 64, 13, 8)}
 </svg>`;
-const leg = (x, lean) => `<path d="M${x - 3} 132h6l${lean + 1} 20h-4Z"/>`;
+const leg = x => `<rect x="${x - 3}" y="130" width="6" height="22"/>`;
 const ALTAR_BANK = `<svg class="altar-bank" viewBox="0 0 220 152" aria-hidden="true">
     <path class="b-earth" d="M96 152 100 104H214L218 152Z"/><path class="b-earth-top" d="M98 106 108 96H206L216 106Z"/>
-    <g class="b-log"><rect x="126" y="86" width="62" height="7" rx="3" transform="rotate(-4 126 86)"/><rect x="134" y="78" width="50" height="6.5" rx="3" transform="rotate(6 134 78)"/><rect x="142" y="71" width="38" height="6" rx="3" transform="rotate(-9 142 71)"/><rect x="130" y="76" width="34" height="6" rx="3" transform="rotate(20 130 76)"/></g>
-    <path class="b-smoke" d="M160 66C150 50 172 40 160 22C154 12 166 6 162 -6"/>
-    <g class="b-bronze">${leg(34, -3)}${leg(52, 0)}${leg(70, 3)}<path d="M24 108Q22 138 52 138Q82 138 80 108Z"/><path d="M29 108V94h10v14M65 108V94h10v14" fill="none" stroke-width="4"/></g>
+    <g class="b-log"><path d="M112 97l20-13 3.5 5-20 13ZM202 97l-20-13-3.5 5 20 13Z"/><rect x="118" y="89" width="78" height="7.5" rx="3.5"/><rect x="129" y="82" width="56" height="7" rx="3.5"/><rect x="140" y="75.5" width="34" height="6.5" rx="3.2"/></g>
+    <path class="b-smoke" d="M157 74C149 52 169 42 157 24C151 14 163 8 159 -4"/>
+    <g class="b-bronze">${leg(32)}${leg(52)}${leg(72)}<path d="M24 108Q22 138 52 138Q82 138 80 108Z"/><path d="M29 108V94h10v14M65 108V94h10v14" fill="none" stroke-width="4"/></g>
     <rect class="b-shine" x="21" y="105" width="62" height="4.5" rx="1"/><path class="b-shine" d="M40 112v6M37 115h6" fill="none" stroke-width="1.4"/>
 </svg>`;
 
+// 「舞桑林」外觀時，岸邊的小草換成一排樹：深色是楊柳，淺色是桑樹林。樹用固定的像素位置排，螢幕窄就自然少幾棵
+// 一棵楊柳：樹根在 (x, 150)，高 h
+function willow(x, h, random) {
+    const top = 150 - h;
+    let strands = '';
+    for (let i = 0; i < 13; i++) {
+        const reach = (i - 6) * (h * .075) + (random() - .5) * 5; // 往兩邊拱出去再垂下來
+        const rise = 6 + random() * 10;
+        const drop = h * (.5 + random() * .34) - Math.abs(reach) * .35;
+        strands += `M${x.toFixed(1)} ${(top + 6).toFixed(1)}q${(reach * .5).toFixed(1)} ${(-rise).toFixed(1)} ${reach.toFixed(1)} ${(rise * .4).toFixed(1)}q${(reach * .12).toFixed(1)} ${(drop * .5).toFixed(1)} ${((random() - .5) * 5).toFixed(1)} ${drop.toFixed(1)}`;
+    }
+    const lean = (random() - .5) * 10;
+    return `<path class="t-trunk" stroke-width="${(h * .06).toFixed(1)}" d="M${x + lean} 150Q${x + lean * .2} ${150 - h * .5} ${x} ${top + 4}"/><path class="t-willow" style="transform-origin:${x}px ${top}px;animation-delay:-${(random() * 6).toFixed(1)}s" d="${strands}"/>`;
+}
+// 一棵桑樹：矮壯、樹冠圓、葉子寬，點幾顆桑葚
+function mulberry(x, h, random) {
+    const top = 150 - h, r = h * .34;
+    let crown = '', leaves = '', berries = '';
+    for (const [dx, dy, size] of [[0, 0, 1], [-.8, .35, .78], [.8, .3, .8], [-.35, -.45, .7], [.4, -.4, .72]]) crown += `<circle cx="${(x + dx * r).toFixed(1)}" cy="${(top + r + dy * r).toFixed(1)}" r="${(r * size).toFixed(1)}"/>`;
+    for (let i = 0; i < 9; i++) {
+        const lx = x + (random() - .5) * r * 2.6, ly = top + r + (random() - .5) * r * 1.7, s = 3.6 + random() * 2.4;
+        leaves += `<path d="M${lx.toFixed(1)} ${(ly - s).toFixed(1)}q${s} ${(s * .5).toFixed(1)} 0 ${(s * 2).toFixed(1)}q${-s} ${(-s * 1.5).toFixed(1)} 0 ${(-s * 2).toFixed(1)}" transform="rotate(${Math.round((random() - .5) * 80)} ${lx.toFixed(1)} ${ly.toFixed(1)})"/>`;
+        if (i % 3 === 0) berries += `<ellipse cx="${(lx + 4).toFixed(1)}" cy="${(ly + 3).toFixed(1)}" rx="1.5" ry="2.3"/>`;
+    }
+    const base = 150, fork = top + r * 1.5;
+    return `<path class="t-trunk" stroke-width="${(h * .09).toFixed(1)}" d="M${x} ${base}V${fork.toFixed(1)}M${x} ${(fork + 8).toFixed(1)}l${(-r * .5).toFixed(1)} ${(-r * .6).toFixed(1)}M${x} ${(fork + 5).toFixed(1)}l${(r * .5).toFixed(1)} ${(-r * .55).toFixed(1)}"/><g class="t-crown">${crown}</g><g class="t-leaf">${leaves}</g><g class="t-berry">${berries}</g>`;
+}
+function grove(name, tree, tall, gap, seed) {
+    const random = seededRandom(seed);
+    let trees = '';
+    for (let x = 30 + random() * 30; x < 2400; x += gap + random() * gap * .9) trees += tree(Math.round(x), tall * (.62 + random() * .38), random);
+    return `<div class="grove ${name}" aria-hidden="true"><svg width="2400" height="150" viewBox="0 0 2400 150">${trees}</svg></div>`;
+}
+
 // 頁尾：岸、梅樹、水面。船由 stickman.js 放進 .river，前面的水蓋住船底
 function riverside() {
-    return `${plumBank()}${CITY_BANK}${ALTAR_BANK}${gardenBed()}<div class="river"><svg class="river-petals" viewBox="0 0 1600 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${fallenPetals(0, 1600, 8, 34, 29)}</svg><div class="ripple"></div><div class="river-front"></div></div>`;
+    return `${plumBank()}${grove('willows', willow, 150, 70, 5)}${grove('mulberries', mulberry, 104, 46, 9)}${CITY_BANK}${ALTAR_BANK}${gardenBed()}<div class="river"><svg class="river-petals" viewBox="0 0 1600 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${fallenPetals(0, 1600, 8, 34, 29)}</svg><div class="ripple"></div><div class="river-front"></div></div>`;
 }
 
 // ---------- 花瓣 ----------
@@ -192,7 +226,16 @@ function updatePetals(button) {
     cancelAnimationFrame(frame);
     canvas.hidden = !petalsOn();
     button.setAttribute('aria-pressed', petalsOn());
-    button.title = petalsOn() ? '停止飄落' : '開始飄落';
+    // 按鈕的字和圖示跟著現在飄的東西：花瓣、金箔、下雨
+    const [name, stop, start, icon] = {
+        petal: ['花瓣', '停止飄花瓣', '開始飄花瓣', '<use href="#blossom" x="-50" y="-50" width="100" height="100"/>'],
+        gold: ['金箔', '停止飄金箔', '開始飄金箔', '<path fill="#d6ad3c" d="M-34 -22 26 -36 38 16 -16 34Z"/><path fill="#f2d98a" d="M-34 -22 26 -36 2 -4Z"/>'],
+        rain: ['下雨', '讓雨停', '開始下雨', '<path fill="none" stroke="#4f8286" stroke-width="9" stroke-linecap="round" d="M-18 -38-30 -4M12 -30-2 10M34 -8 22 26M-12 6-24 40"/>']
+    }[kindNow()];
+    button.querySelector('.petals-label').textContent = name;
+    button.querySelector('svg').innerHTML = icon;
+    button.setAttribute('aria-label', petalsOn() ? stop : start);
+    button.title = petalsOn() ? stop : start;
     if (petalsOn()) {
         lastTime = performance.now();
         drawPetals(lastTime);
@@ -230,4 +273,6 @@ export function plantGarden() {
         updatePetals(button);
     });
     updatePetals(button);
+    // 換外觀或深淺色時，按鈕和飄的東西馬上跟著換
+    new MutationObserver(() => updatePetals(button)).observe(document.documentElement, { attributeFilter: ['data-look', 'data-theme'] });
 }

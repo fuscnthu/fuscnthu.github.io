@@ -1,4 +1,4 @@
-import { plantGarden } from './garden.js?v=10';
+import { plantGarden } from './garden.js?v=14';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
@@ -345,7 +345,7 @@ function paintPlum() {
     const canvas = content.querySelector('.plum');
     if (!canvas) return;
     // 「舞桑林」外觀（卜兆圖鑑的獎勵）：梅樹換成洛陽城或祭台
-    if (document.documentElement.dataset.look === 'sanglin') import('./scenes.js?v=1').then(({ showScene }) => { if (canvas.isConnected) showScene(canvas); }).catch(() => showPlum(canvas));
+    if (document.documentElement.dataset.look === 'sanglin') import('./scenes.js?v=4').then(({ showScene }) => { if (canvas.isConnected) showScene(canvas); }).catch(() => showPlum(canvas));
     else {
         showPlum(canvas);
         canvas.setAttribute('aria-label', '月光下的水墨梅樹');
@@ -1204,12 +1204,13 @@ const BONE = (() => {
         const line = `M${n(x)} ${n(y)}q${n(lean)} ${n(length / 2)} ${n(lean * .4)} ${n(length)}`;
         if (i % 3) dark += line; else light += line;
     }
-    for (let i = 0; i < 34; i++) dots += `<circle cx="${n(24 + random() * 152)}" cy="${n(14 + random() * 244)}" r="${n(.5 + random() * .9)}"/>`;
-    const stains = [[64, 70, 30, 22, .1], [140, 120, 26, 34, .08], [84, 196, 34, 24, .1], [128, 232, 22, 16, .07], [112, 40, 30, 14, .06]]
-        .map(([x, y, rx, ry, alpha]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="rgb(120 78 34 / ${alpha})"/>`).join('');
+    for (let i = 0; i < 14; i++) dots += `<circle cx="${n(24 + random() * 152)}" cy="${n(14 + random() * 244)}" r="${n(.5 + random() * .9)}"/>`;
+    // 舊骨頭的斑駁：邊緣暈開、大小濃淡不一的色塊，互相疊著，看不出一圈一圈。[x, y, 橫半徑, 直半徑, 轉幾度, 濃淡]
+    const stains = [[60, 72, 38, 24, 20, .16], [142, 118, 30, 44, -15, .13], [82, 198, 44, 26, 10, .15], [130, 236, 26, 18, -25, .1], [112, 40, 40, 16, 5, .1], [44, 140, 22, 36, 12, .09], [156, 186, 20, 30, 30, .1], [100, 120, 50, 30, -8, .06]]
+        .map(([x, y, rx, ry, turn, alpha]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})" fill="url(#bone-stain)" opacity="${alpha * 5}"/>`).join('');
     return `<g clip-path="url(#bone-clip)" class="oracle-bone">${stains}<rect width="200" height="280" fill="url(#bone-light)"/><path class="bone-dark" d="${dark}"/><path class="bone-light" d="${light}"/><g class="bone-dots">${dots}</g><path class="bone-rim" d="${PLATE}"/></g>`;
 })();
-const BONE_DEFS = `<defs><clipPath id="bone-clip"><path d="${PLATE}"/></clipPath><radialGradient id="bone-light" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff6dc" stop-opacity=".34"/><stop offset=".55" stop-color="#fff6dc" stop-opacity="0"/><stop offset="1" stop-color="#4a2c10" stop-opacity=".3"/></radialGradient><radialGradient id="bone-pit" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#6e4826"/><stop offset=".7" stop-color="#9a6c40"/><stop offset="1" stop-color="#c79a66"/></radialGradient></defs>`;
+const BONE_DEFS = `<defs><clipPath id="bone-clip"><path d="${PLATE}"/></clipPath><radialGradient id="bone-light" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff6dc" stop-opacity=".34"/><stop offset=".55" stop-color="#fff6dc" stop-opacity="0"/><stop offset="1" stop-color="#4a2c10" stop-opacity=".3"/></radialGradient><radialGradient id="bone-stain"><stop offset="0" stop-color="#784e22" stop-opacity=".2"/><stop offset=".5" stop-color="#784e22" stop-opacity=".1"/><stop offset="1" stop-color="#784e22" stop-opacity="0"/></radialGradient><radialGradient id="bone-pit" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#6e4826"/><stop offset=".7" stop-color="#9a6c40"/><stop offset="1" stop-color="#c79a66"/></radialGradient></defs>`;
 const SHELL = `<path class="oracle-plate" d="${PLATE}"/>${BONE}<path class="oracle-seams" d="${SEAMS}"/><path class="oracle-edge" d="${PLATE}"/>`;
 // 背面十二組鑽鑿的位置（鑿槽的中心）；左右對稱，圓凹都在鑿槽靠中縫的那一側
 const PITS = [[92, 121], [92, 150], [150, 121], [150, 150], [206, 120], [206, 144]].flatMap(([y, x]) => [{ x, y }, { x: 200 - x, y }]);
@@ -1281,8 +1282,7 @@ function renderOmens() {
         <ul class="omen-grid">${OMENS.map(({ trunks, twigs, plain }, i) => `
             <li class="${saved[i] ? '' : 'missing'}">
                 <svg viewBox="-30 -27 60 54" role="img" aria-label="${saved[i] ? OMEN_NAMES[i] : '還沒遇到'}">
-                    ${trunks.map(points => `<path class="trunk" d="${crackPath(points, at, 1)}"/>`).join('')}
-                    ${twigs.map(points => `<path d="${crackPath(points, at, 1, plain)}"/>`).join('')}
+                    ${saved[i] ? trunks.map(points => `<path class="trunk" d="${crackPath(points, at, 1)}"/>`).join('') + twigs.map(points => `<path d="${crackPath(points, at, 1, plain)}"/>`).join('') : '' /* 還沒遇到的不畫，免得先看到答案 */}
                 </svg>
                 <span>${saved[i] ? `${OMEN_NAMES[i]}<small>遇過 ${saved[i]} 次</small>` : '？？？'}</span>
             </li>`).join('')}</ul>
@@ -1632,7 +1632,7 @@ cardName.addEventListener('input', () => {
 });
 async function drawCard() {
     try {
-        const { makeCard, makeCertificate } = await import('./card.js?v=8'); // 要做圖卡時才載
+        const { makeCard, makeCertificate } = await import('./card.js?v=10'); // 要做圖卡時才載
         const shell = { plate: PLATE, seams: SEAMS };
         cardImage.hidden = Boolean(card.certificate);
         cardTilt.hidden = cardName.parentElement.parentElement.hidden = !card.certificate;

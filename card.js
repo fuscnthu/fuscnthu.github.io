@@ -78,11 +78,18 @@ function plastron(ctx, shell, x, y, scale, alpha = 1) {
     ctx.clip(plate);
     let seed = 97;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const [sx, sy, rx, ry, a] of [[64, 70, 30, 22, .1], [140, 120, 26, 34, .08], [84, 196, 34, 24, .1], [128, 232, 22, 16, .07], [112, 40, 30, 14, .06]]) {
-        ctx.fillStyle = `rgba(120,78,34,${a})`;
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, rx, ry, 0, 0, 6.3);
-        ctx.fill();
+    for (const [sx, sy, rx, ry, turn, a] of [[60, 72, 38, 24, 20, .16], [142, 118, 30, 44, -15, .13], [82, 198, 44, 26, 10, .15], [130, 236, 26, 18, -25, .1], [112, 40, 40, 16, 5, .1], [44, 140, 22, 36, 12, .09], [156, 186, 20, 30, 30, .1], [100, 120, 50, 30, -8, .06]]) {
+        const stain = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); // 邊緣暈開的斑
+        stain.addColorStop(0, `rgba(120,78,34,${a})`);
+        stain.addColorStop(.5, `rgba(120,78,34,${a / 2})`);
+        stain.addColorStop(1, 'rgba(120,78,34,0)');
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(turn * Math.PI / 180);
+        ctx.scale(rx, ry);
+        ctx.fillStyle = stain;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
     }
     const glow = ctx.createRadialGradient(76, 84, 0, 76, 84, 220);
     glow.addColorStop(0, 'rgba(255,246,220,.34)');
@@ -100,8 +107,8 @@ function plastron(ctx, shell, x, y, scale, alpha = 1) {
         ctx.quadraticCurveTo(gx + lean, gy + length / 2, gx + lean * .4, gy + length);
         ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(104,66,30,.26)';
-    for (let i = 0; i < 34; i++) {
+    ctx.fillStyle = 'rgba(104,66,30,.16)';
+    for (let i = 0; i < 14; i++) {
         ctx.beginPath();
         ctx.arc(24 + random() * 152, 14 + random() * 244, .5 + random() * .9, 0, 6.3);
         ctx.fill();
@@ -189,19 +196,21 @@ export async function makeCertificate({ shell, date, name = '' }) {
         foil.addColorStop(Math.min(.99, at + .06), '#f0cf6e');
         foil.addColorStop(Math.min(1, at + .25), '#d4a236');
         foil.addColorStop(1, '#a87420');
+        const each = draw => [...'大貞人'].forEach((char, j) => draw(char, WIDTH - 190, 190 + 85 + j * 170 * 1.14));
+        pen.font = `900 170px ${FONT}`;
+        pen.lineJoin = 'round';
+        // 先畫外緣的陰影和一圈亮邊，再用實心的金字蓋上去：字型的筆畫輪廓互相重疊，描邊畫在上面會露出裡面的線
         pen.save();
         pen.shadowColor = 'rgba(60,36,4,.45)'; // 壓下去的陰影
         pen.shadowOffsetX = 2 - t * 3;
         pen.shadowOffsetY = 3;
         pen.shadowBlur = 4;
-        pen.font = `900 170px ${FONT}`;
-        pen.fillStyle = foil; // 不能用 column：它會移動座標，漸層就跟著跑掉
-        [...'大貞人'].forEach((char, j) => pen.fillText(char, WIDTH - 190, 190 + 85 + j * 170 * 1.14));
+        pen.strokeStyle = 'rgba(255,246,200,.75)';
+        pen.lineWidth = 3;
+        each((char, x, y) => pen.strokeText(char, x, y));
         pen.restore();
-        pen.strokeStyle = 'rgba(255,246,200,.55)'; // 邊緣的一圈亮
-        pen.lineWidth = 1.5;
-        pen.font = `900 170px ${FONT}`;
-        [...'大貞人'].forEach((char, j) => pen.strokeText(char, WIDTH - 190, 190 + 85 + j * 170 * 1.14));
+        pen.fillStyle = foil; // 不能用 column：它會移動座標，漸層就跟著跑掉
+        each((char, x, y) => pen.fillText(char, x, y));
     };
     canvas.shine(0);
     return canvas;
