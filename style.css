@@ -286,8 +286,10 @@ img { max-width: 100%; }
 
 /* ---------- 列表 ---------- */
 .link-list li { padding: .2rem 0; }
-.with-note { display: flex; justify-content: space-between; gap: 1rem; }
-.with-note .meta { flex: none; }
+/* 篇名放不下時，日期自己掉到下一行靠右，不擠篇名 */
+.with-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.with-note a { flex: 0 1 auto; min-width: min(6em, 100%); }
+.with-note .meta { flex: none; margin-inline-start: auto; }
 .pick + .pick { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .novel-list li { padding: 1rem 0; border-top: 1px solid var(--line); }
 .novel-list li:first-child { border-top: 0; padding-top: 0; }
