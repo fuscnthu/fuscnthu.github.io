@@ -4,6 +4,7 @@ import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
+import { makeCard } from './card.js?v=1';
 
 const KIND_LABEL = { document: '設定', image: '圖片' };
 
@@ -19,6 +20,7 @@ const searchInput = document.getElementById('search-input');
 let items = [];
 let blurbs = new Map(); // 故事集名稱 → 一句簡介
 let picks = []; // 精選推薦的篇名
+let seek = { words: [], skip: [] }; // 尋他：要找的字和不算的句子
 let currentPath = '';
 let readerNotes = null; // 註解，沒有註解就沒有
 let renderId = 0; // 換頁時加一，讓還在下載的舊頁面知道自己過期了
@@ -71,6 +73,13 @@ const loadPicks = () => loadList('精選推薦.md');
 // 故事集簡介.md 的每一行是「名稱：簡介」
 const loadBlurbs = async () => new Map((await loadList('故事集簡介.md')).filter(line => line.includes('：'))
     .map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
+
+// 尋他.md：「- 找：字、字」是要找的字，「- 不算：句子」是抓到但其實不是在寫他的
+async function loadSeek() {
+    const lines = await loadList('尋他.md');
+    const after = label => lines.filter(line => line.startsWith(label)).map(line => line.slice(label.length).trim());
+    return { words: after('找：').flatMap(line => line.split(/[、，\s]+/)).filter(Boolean), skip: after('不算：').map(line => line.replace(/\s/g, '')) };
+}
 
 // ---------- 設定預設藏起來 ----------
 
@@ -386,6 +395,33 @@ function renderContents(name, list) {
         ${images.length ? fold(`${name}/圖片`, '<h2 class="section-title">圖片</h2>', imageGrid(images)) : ''}`);
 }
 
+// ---------- 尋他 ----------
+
+// 詩詞曲裡寫到那幾個字的句子收在一頁，點了跳到那一首。格律和解說不算
+const SEEK_PAGE = '尋他';
+const isVerseLine = line => /[，。、！？]/.test(line) && !/[「」（）()]/.test(line) && !/^[平仄中上去入韻句讀疊、，。\s⊙○◎●□■◇◆]+$/.test(line)
+    && Math.max(...line.split(/[，。、；：？！\s]/).map(part => part.length)) <= 14;
+async function renderSeek(id) {
+    if (!texts) {
+        setPage(SEEK_PAGE, `<h1>${SEEK_PAGE}</h1><p>搜尋中……</p>`);
+        texts = await loadJson('search.json').catch(error => { console.error(error); }) || null;
+        if (id !== renderId) return;
+    }
+    const mark = line => escapeHtml(line).replace(new RegExp(seek.words.map(word => escapeHtml(word)).join('|'), 'g'), '<mark>$&</mark>');
+    const found = ofType('novel').filter(item => item.poems !== undefined).sort(byReadingOrder).flatMap(item => (texts?.[item.path] || '').split('\n')
+        .filter(isVerseLine)
+        // 一行有好幾句時，只留寫到的那幾句
+        .flatMap(line => line.split(/(?<=[。？！])/).map(part => part.trim()).filter(part => seek.words.some(word => part.includes(word))).map(part => ({ item, line, part })))
+        .filter(({ line, part }) => ![line, part].some(text => seek.skip.includes(text.replace(/\s/g, '')))));
+    setPage(SEEK_PAGE, `
+        <h1>${SEEK_PAGE}</h1>
+        <p class="seek-intro">我的詞裡寫到${seek.words.map(escapeHtml).join('、')}的，基本上都是他。這裡收著 ${found.length} 句。</p>
+        ${texts ? '' : '<p>句子暫時讀不到，重新整理可以再試一次。</p>'}
+        <ul class="seek-list">${found.map(({ item, line, part }) => `
+            <li><a class="seek-line" href="${itemLink(item)}" data-find="${escapeHtml(line)}" data-words="${escapeHtml(part)}">${mark(part)}</a>
+            <span class="meta">《${escapeHtml(item.title)}》</span></li>`).join('')}</ul>`);
+}
+
 // ---------- 全文搜尋 ----------
 
 let texts = null; // 每篇的內文，第一次搜尋時才下載
@@ -659,6 +695,17 @@ let resumeAt = null; // 從首頁按「繼續閱讀」進來時，要跳到的�
 let progressTimer = 0;
 
 const workOf = item => item.series || item.path;
+
+// 有新回：記下讀者讀這部作品時已經有哪幾回，之後多出來的就是新的。也只存在讀者自己的瀏覽器
+const loadFollowed = () => JSON.parse(localStorage.getItem('followed') || '{}');
+const chaptersOf = series => visibleItems().filter(other => other.series === series).sort((a, b) => a.chapter - b.chapter);
+function follow(series) {
+    const followed = loadFollowed();
+    followed[series] = chaptersOf(series).map(chapter => hideNumbers(chapter.path));
+    localStorage.setItem('followed', JSON.stringify(followed));
+}
+// 改過檔名或換過故事集的不算新的
+const newChapters = (series, known) => chaptersOf(series).filter(chapter => !known.includes(hideNumbers(chapter.path)) && !chapter.aliases?.some(old => known.includes(old)));
 const blockText = block => block.textContent.trim().slice(0, 24);
 
 function rememberPosition() {
@@ -700,7 +747,14 @@ function resumeBox() {
             <span class="meta">${[next && '下一章', item.collections.length && escapeHtml(collectionNames(item))].filter(Boolean).join('・')}</span>
             <button class="btn" data-action="forget" data-work="${escapeHtml(entry.work)}" aria-label="移除 ${escapeHtml(item.title)} 的閱讀紀錄">移除</button></li>`;
     }).join('');
-    return rows && `<section class="box resume"><div class="heading-row"><h2>繼續閱讀</h2></div><ul>${rows}</ul></section>`;
+    const fresh = Object.entries(loadFollowed()).map(([series, known]) => {
+        const [first] = newChapters(series, known);
+        if (!first) return '';
+        return `<li><span class="new-badge">有新的</span><a class="resume-link" href="${itemLink(first)}">${escapeHtml(first.title)}</a>
+            <span class="meta">${escapeHtml(collectionNames(first))}</span>
+            <button class="btn" data-action="seen" data-series="${escapeHtml(series)}" aria-label="不再提醒 ${escapeHtml(first.title)}">知道了</button></li>`;
+    }).join('');
+    return (rows || fresh) && `<section class="box resume"><div class="heading-row"><h2>繼續閱讀</h2></div><ul>${fresh}${rows}</ul></section>`;
 }
 
 // ---------- 複製名言與連結 ----------
@@ -791,6 +845,7 @@ function placeQuoteButton() {
     typoButton.href = typoLink(items.find(item => item.path === currentPath), typoSentence(quote));
     const isLong = quote.replace(/\s/g, '').length > MAX_QUOTE;
     quoteButton.disabled = isLong;
+    document.getElementById('card-button').hidden = isLong;
     const label = isLong ? `名言最多 ${MAX_QUOTE} 字` : '抄下這句';
     if (quoteButton.title !== label) {
         quoteButton.title = label;
@@ -900,6 +955,7 @@ async function renderReader(item, id) {
         ${relatedSection(item)}`);
     const page = content.querySelector('.page');
     page.dataset.path = item.path;
+    if (item.series) follow(item.series);
     const hasTones = item.poems !== undefined && applyTones(fragment, item.tune?.sheets);
     if (item.poems !== undefined) layOutPoems(fragment);
     page.append(fragment);
@@ -1014,6 +1070,7 @@ async function route() {
     else if (currentPath.startsWith('故事集/')) renderCollection(currentPath.slice(4));
     else if (currentPath === '圖庫') renderListing('圖庫', ofType('image'), '還沒有圖片。');
     else if (currentPath === '小說') renderAllNovels();
+    else if (currentPath === SEEK_PAGE && seek.words.length) await renderSeek(id);
     else if (currentPath === '自我介紹') await renderAbout(id).catch(error => {
         console.error(error);
         if (id === renderId) setPage('自我介紹', '<h1>自我介紹</h1><p>這頁暫時讀不到，請重新整理再試一次。</p>');
@@ -1104,6 +1161,10 @@ const actions = {
         button.classList.add('done');
         setTimeout(() => button.classList.remove('done'), 1500);
     },
+    seen(button) {
+        follow(button.dataset.series);
+        content.querySelector('.resume').outerHTML = resumeBox();
+    },
     forget(button) {
         saveProgress(loadProgress().filter(entry => entry.work !== button.dataset.work));
         content.querySelector('.resume').outerHTML = resumeBox();
@@ -1181,6 +1242,41 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
     if (!pressing) return;
     setTimeout(() => { pressing = false; placeQuoteButton(); }, 400);
 });
+const cardDialog = document.getElementById('card-dialog');
+const cardImage = document.getElementById('card-image');
+const cardShare = document.getElementById('card-share');
+let cardFile = null;
+document.getElementById('card-button').addEventListener('click', async () => {
+    const quote = picked;
+    const item = items.find(other => other.path === currentPath);
+    picked = '';
+    pressing = false;
+    quoteTools.hidden = true;
+    if (!quote) return showToast('沒有抓到文字，再選一次看看');
+    try {
+        const canvas = await makeCard({ text: quote, title: item.title });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        cardFile = new File([blob], `浮言亂語-${item.title}.png`, { type: 'image/png' });
+        URL.revokeObjectURL(cardImage.src);
+        cardImage.src = URL.createObjectURL(blob);
+        cardImage.alt = quoteText(quote, item.title);
+        cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
+        getSelection().removeAllRanges();
+        cardDialog.showModal();
+    } catch (error) {
+        console.error(error);
+        showToast('圖卡做不出來，請再試一次');
+    }
+});
+document.getElementById('card-save').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = cardImage.src;
+    link.download = cardFile.name;
+    link.click();
+});
+cardShare.addEventListener('click', () => navigator.share({ files: [cardFile] }).catch(() => {}));
+document.getElementById('card-close').addEventListener('click', () => cardDialog.close());
+cardDialog.addEventListener('click', event => { if (event.target === cardDialog) cardDialog.close(); });
 quoteButton.addEventListener('click', () => {
     const quote = picked;
     // 馬上收走，連點兩下才不會再抄一次空白
@@ -1301,7 +1397,8 @@ topbarParts.forEach(element => topbarObserver.observe(element));
 document.fonts.addEventListener('loadingdone', fitScreen);
 addEventListener('load', fitScreen);
 try {
-    [items, blurbs, picks] = await Promise.all([loadItems(), loadBlurbs(), loadPicks()]);
+    [items, blurbs, picks, seek] = await Promise.all([loadItems(), loadBlurbs(), loadPicks(), loadSeek()]);
+    document.querySelector('[data-seek]').hidden = !seek.words.length;
     window.addEventListener('hashchange', route);
     await route();
     callStickman();
