@@ -598,7 +598,8 @@ function renderImage(item) {
         ${breadcrumb(item)}
         <div class="page-head"><h1>${escapeHtml(item.title)}</h1><div class="page-actions">${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}</div></div>
         <img class="full-image" src="${encodePath(item.path)}" alt="${escapeHtml(item.title)}">
-        <p class="description">${escapeHtml(item.description)}</p>
+        ${item.description ? `<p class="description">${escapeHtml(item.description)}</p>` : ''}
+        ${item.artist ? `<p class="artist">繪師：${escapeHtml(item.artist)}</p>` : ''}
         ${relatedSection(item)}`);
 }
 

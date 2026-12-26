@@ -105,7 +105,8 @@ function collectFiles(currentPath) {
                 const pathParts = relativePath.split('/');
                 if (pathParts.length > 1) {
                     const folderTag = pathParts[pathParts.length - 2];
-                    if (folderTag && !['assets', 'docs', 'images', 'test-folder'].includes(folderTag.toLowerCase())) {
+                    // 圖片不從資料夾名稱猜標籤（委託的圖不要被自動標人物）
+                    if (type !== 'image' && folderTag && !['assets', 'docs', 'images', 'test-folder'].includes(folderTag.toLowerCase())) {
                         generatedTags.push(folderTag);
                     }
                 }
@@ -124,7 +125,7 @@ function collectFiles(currentPath) {
 
 
                 // 檢查是否已存在於現有 metadata 中，並保留描述和標籤
-                let description = `關於 ${fileName} 的簡要說明。`; // 預設描述
+                let description = type === 'image' ? '' : `關於 ${fileName} 的簡要說明。`; // 預設描述；圖片的描述留給作者自己寫
                 let finalTags = generatedTags; // 預設使用自動生成的標籤
 
                 if (existingMetadata[relativePath]) {
@@ -148,6 +149,8 @@ function collectFiles(currentPath) {
                     description: description,
                     date: getAddedDate(relativePath)
                 };
+                // 圖片的繪師是作者用「加圖到圖庫」填的，照樣留著
+                if (existingMetadata[relativePath]?.artist) entry.artist = existingMetadata[relativePath].artist;
 
                 // 小說以 md 檔開頭的設定為準，不沿用 metadata.json 裡的舊值
                 if (relativePath.startsWith(NOVEL_DIR) && ext === '.md' && !fileName.endsWith('設定.md')) {

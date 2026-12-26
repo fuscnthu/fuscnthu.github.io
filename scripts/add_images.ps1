@@ -131,23 +131,87 @@ function Import-Images([string[]]$paths, [string]$collection) {
 if ($Files) { Import-Images $Files $Collection; return }
 
 # ---------- 視窗 ----------
+# 描述和繪師記在 metadata.json，讀寫交給 image_notes.py（存成暫存檔傳，中文才不會亂掉）
+$Notes = Join-Path $PSScriptRoot 'image_notes.py'
+$Temp = Join-Path ([IO.Path]::GetTempPath()) 'image_notes.json'
+function Get-Images {
+    & py -3 -B -X utf8 $Notes list $Temp | Out-Null
+    if (-not (Test-Path -LiteralPath $Temp)) { return @() }
+    $all = [IO.File]::ReadAllText($Temp, $Utf8) | ConvertFrom-Json
+    @($all)
+}
+function Save-Images($changes) {
+    [IO.File]::WriteAllText($Temp, (ConvertTo-Json @($changes) -Compress), $Utf8)
+    & py -3 -B -X utf8 $Notes set $Temp | Out-Null
+}
+
 [Windows.Forms.Application]::EnableVisualStyles()
 $green = [Drawing.Color]::FromArgb(220, 236, 220)
-$form = New-Object Windows.Forms.Form -Property @{ Text = '加圖到圖庫'; ClientSize = '460,430'; MinimumSize = '400,380'; StartPosition = 'CenterScreen'; BackColor = $green; AllowDrop = $true; Font = (New-Object Drawing.Font 'Microsoft JhengHei UI', 10) }
-$label = New-Object Windows.Forms.Label -Property @{ Text = '故事集（可留空，也可以打新的）'; Location = '16,14'; AutoSize = $true }
-$combo = New-Object Windows.Forms.ComboBox -Property @{ Location = '16,40'; Width = 428; Anchor = 'Top,Left,Right' }
+$paper = [Drawing.Color]::FromArgb(247, 247, 234)
+$form = New-Object Windows.Forms.Form -Property @{ Text = '加圖到圖庫'; ClientSize = '820,600'; MinimumSize = '760,560'; StartPosition = 'CenterScreen'; BackColor = $green; AllowDrop = $true; Font = (New-Object Drawing.Font 'Microsoft JhengHei UI', 10) }
+# 左邊：加新圖
+$label = New-Object Windows.Forms.Label -Property @{ Text = '① 加新圖。故事集可留空，也可以打新的'; Location = '16,14'; AutoSize = $true }
+$combo = New-Object Windows.Forms.ComboBox -Property @{ Location = '16,40'; Width = 330 }
 Get-CollectionNames | ForEach-Object { [void]$combo.Items.Add($_) }
-$drop = New-Object Windows.Forms.Button -Property @{ Text = "把圖片或資料夾拖到這裡`n或按一下選圖片"; Location = '16,82'; Size = '428,130'; Anchor = 'Top,Left,Right'; FlatStyle = 'Flat'; BackColor = [Drawing.Color]::FromArgb(247, 247, 234); AllowDrop = $true }
-$log = New-Object Windows.Forms.TextBox -Property @{ Location = '16,226'; Size = '428,144'; Anchor = 'Top,Bottom,Left,Right'; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; Text = '原圖不會被動到。這裡只會放進這台電腦的圖庫，推送到 GitHub 後才會公開。' }
-$open = New-Object Windows.Forms.Button -Property @{ Text = '打開圖庫資料夾'; Location = '16,384'; Size = '150,32'; Anchor = 'Bottom,Left' }
-$form.Controls.AddRange(@($label, $combo, $drop, $log, $open))
+$drop = New-Object Windows.Forms.Button -Property @{ Text = "把圖片或資料夾拖到這裡`n或按一下選圖片"; Location = '16,82'; Size = '330,130'; FlatStyle = 'Flat'; BackColor = $paper; AllowDrop = $true }
+$log = New-Object Windows.Forms.TextBox -Property @{ Location = '16,226'; Size = '330,314'; Anchor = 'Top,Bottom,Left'; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; Text = '原圖不會被動到。這裡只會放進這台電腦的圖庫，推送到 GitHub 後才會公開。描述、繪師都不會自動填，留空就不顯示。' }
+$open = New-Object Windows.Forms.Button -Property @{ Text = '打開圖庫資料夾'; Location = '16,554'; Size = '150,32'; Anchor = 'Bottom,Left' }
+# 右邊：寫描述
+$label2 = New-Object Windows.Forms.Label -Property @{ Text = '② 點一張圖，寫描述和繪師（舊圖也可以改）'; Location = '366,14'; AutoSize = $true }
+$list = New-Object Windows.Forms.ListBox -Property @{ Location = '366,40'; Size = '438,150'; Anchor = 'Top,Left,Right'; DisplayMember = 'path'; HorizontalScrollbar = $true }
+$preview = New-Object Windows.Forms.PictureBox -Property @{ Location = '366,200'; Size = '150,150'; SizeMode = 'Zoom'; BackColor = $paper; BorderStyle = 'FixedSingle' }
+$labelArtist = New-Object Windows.Forms.Label -Property @{ Text = '繪師（可留空）'; Location = '530,200'; AutoSize = $true }
+$artist = New-Object Windows.Forms.TextBox -Property @{ Location = '530,226'; Width = 274; Anchor = 'Top,Left,Right' }
+$state = New-Object Windows.Forms.Label -Property @{ Text = ''; Location = '530,262'; Size = '274,88'; Anchor = 'Top,Left,Right' }
+$labelText = New-Object Windows.Forms.Label -Property @{ Text = '描述（可以換行，可留空）'; Location = '366,360'; AutoSize = $true }
+$text = New-Object Windows.Forms.TextBox -Property @{ Location = '366,386'; Size = '438,154'; Anchor = 'Top,Bottom,Left,Right'; Multiline = $true; AcceptsReturn = $true; ScrollBars = 'Vertical' }
+$save = New-Object Windows.Forms.Button -Property @{ Text = '存這張'; Location = '366,554'; Size = '110,32'; Anchor = 'Bottom,Left' }
+$saveAll = New-Object Windows.Forms.Button -Property @{ Text = '套用到剛加的全部'; Location = '486,554'; Size = '170,32'; Anchor = 'Bottom,Left'; Enabled = $false }
+$form.Controls.AddRange(@($label, $combo, $drop, $log, $open, $label2, $list, $preview, $labelArtist, $artist, $state, $labelText, $text, $save, $saveAll))
+
+$script:justAdded = @()
+function Show-Images([string]$select) {
+    $list.BeginUpdate()
+    $list.Items.Clear()
+    foreach ($image in Get-Images) { [void]$list.Items.Add($image) }
+    $list.EndUpdate()
+    for ($i = 0; $i -lt $list.Items.Count; $i++) { if ($list.Items[$i].path -eq $select) { $list.SelectedIndex = $i } }
+}
+$list.Add_SelectedIndexChanged({
+    $image = $list.SelectedItem
+    if (-not $image) { return }
+    $text.Text = ([string]$image.description).Replace("`r`n", "`n").Replace("`n", "`r`n")
+    $artist.Text = [string]$image.artist
+    $state.Text = ''
+    if ($preview.Image) { $preview.Image.Dispose(); $preview.Image = $null }
+    $file = Join-Path $Root $image.path.Replace('/', '\')
+    try {
+        # 讀進記憶體再顯示，檔案才不會被這個視窗佔住
+        $bytes = [IO.File]::ReadAllBytes($file)
+        $preview.Image = [Drawing.Image]::FromStream((New-Object IO.MemoryStream (, $bytes)))
+    } catch { $state.Text = '這張圖預覽不出來，但還是可以寫描述。' }
+})
+function Save-Current([string[]]$paths) {
+    $changes = $paths | ForEach-Object { @{ path = $_; description = $text.Text; artist = $artist.Text } }
+    Save-Images $changes
+    $keep = if ($list.SelectedItem) { $list.SelectedItem.path } else { '' }
+    Show-Images $keep
+    $state.Text = '存好了（{0} 張）。推上線後才會公開。' -f @($paths).Count
+}
+$save.Add_Click({ if ($list.SelectedItem) { Save-Current @($list.SelectedItem.path) } })
+$saveAll.Add_Click({ if ($script:justAdded.Count) { Save-Current $script:justAdded } })
 
 function Start-Import([string[]]$paths) {
     $form.Cursor = 'WaitCursor'
+    $before = @(Get-Images | ForEach-Object { $_.path })
     foreach ($path in $paths) {
         Import-Images @($path) $combo.Text | ForEach-Object { $log.AppendText("`r`n$_") }
         [Windows.Forms.Application]::DoEvents()
     }
+    $script:justAdded = @(Get-Images | ForEach-Object { $_.path } | Where-Object { $before -notcontains $_ })
+    $saveAll.Enabled = $script:justAdded.Count -gt 1
+    $first = if ($script:justAdded.Count) { $script:justAdded[0] } else { '' }
+    Show-Images $first
     $form.Cursor = 'Default'
 }
 foreach ($control in $form, $drop) {
@@ -159,4 +223,6 @@ $drop.Add_Click({
     if ($dialog.ShowDialog($form) -eq 'OK') { Start-Import $dialog.FileNames }
 })
 $open.Add_Click({ [void][IO.Directory]::CreateDirectory($Gallery); Start-Process explorer.exe "`"$Gallery`"" })
+$form.Add_Shown({ Show-Images '' })
+if ($env:ADD_IMAGES_TEST) { $form.Add_Shown({ $list.SelectedIndex = [Math]::Min(1, $list.Items.Count - 1); $form.Refresh(); $bitmap = New-Object Drawing.Bitmap $form.Width, $form.Height; $form.DrawToBitmap($bitmap, (New-Object Drawing.Rectangle 0, 0, $form.Width, $form.Height)); $bitmap.Save($env:ADD_IMAGES_TEST); $form.Close() }) }
 [void]$form.ShowDialog()
