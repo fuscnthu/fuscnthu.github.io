@@ -499,10 +499,15 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .with-margin .margin-notes aside { right: 1.25rem; width: 12rem; padding-left: .6rem; border-left: 1px solid var(--line); }
 .book.vertical .page.with-margin { padding: 10.5rem 3rem 2rem; }
 .vertical .with-margin .margin-notes aside { right: auto; top: 1.25rem; width: auto; height: 8rem; padding: 0 0 .5rem; border-left: 0; border-bottom: 1px solid var(--line); }
-.inline-note { display: flex; align-items: flex-start; gap: .75rem; text-indent: 0; margin-block: .2em 1em; margin-inline-start: 2em; padding: .5rem .75rem; border-radius: 4px; background: color-mix(in srgb, var(--band) 60%, transparent); font-size: .9375rem; line-height: 1.7; }
-.inline-note .fold-icon { margin: 0; margin-inline-start: auto; }
-.inline-note .fold-icon::after { content: ""; position: absolute; inset: -.4rem; } /* 手機好按一點 */
-.vertical .inline-note .fold-icon svg { transform: scaleX(-1); } /* 直排的註解往右收 */
+.note-pop { position: fixed; z-index: 60; box-sizing: border-box; width: max-content; max-width: min(24rem, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); box-shadow: var(--lift); font: .9375rem/1.7 var(--serif); }
+.note-pop[hidden] { display: none; }
+.note-pop.vertical-note { writing-mode: vertical-rl; width: auto; max-width: calc(100vw - 20px); height: max-content; max-height: min(24rem, calc(100dvh - 20px)); }
+.note-ref button[aria-expanded="true"] { border-radius: 3px; background: var(--band); }
+/* 文章裡的數學式：直排時也正著放 */
+.math { display: inline-block; writing-mode: horizontal-tb; text-indent: 0; }
+/* 文章裡的條列：不畫圓點，每條像段落一樣開頭空兩字 */
+.page li { text-indent: calc(2em * var(--text-scale)); }
+.page li > p { margin: 0; }
 .endnotes { margin-block-start: 3em; padding-block-start: 1em; border-block-start: 1px solid var(--line); font-size: .9375rem; line-height: 1.8; }
 .endnotes h2 { margin: 0; margin-block-end: .4em; font-size: 1rem; }
 

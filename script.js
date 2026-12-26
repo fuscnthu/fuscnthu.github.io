@@ -1,7 +1,7 @@
 import { plantGarden } from './garden.js?v=7';
 import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
-import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
+import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
 
@@ -503,7 +503,7 @@ async function renderSearch(query, id) {
 function findInPage(page, { line, words }) {
     const isNoise = char => /[\s*_`\\]/.test(char);
     const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, node =>
-        node.parentElement.closest('header, .tone, .tone-remark, .tune-form, .note-ref, .inline-note, .margin-notes, .endnotes') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+        node.parentElement.closest('header, .tone, .tone-remark, .tune-form, .note-ref, .margin-notes, .endnotes') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
     const places = [];
     let text = '';
     while (walker.nextNode()) {
@@ -613,9 +613,30 @@ function splitProse(p) {
         return paragraph;
     }));
 }
+// 有數學式的文章才去載數學式工具，其他頁面不受影響
+const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min';
+let katexReady = null;
+async function drawMath(page) {
+    const spots = [...page.querySelectorAll('.math')];
+    if (!spots.length) return;
+    katexReady ||= new Promise((resolve, reject) => {
+        const sheet = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: KATEX + '.css' });
+        const script = Object.assign(document.createElement('script'), { src: KATEX + '.js', onload: resolve, onerror: reject });
+        document.head.append(sheet, script);
+    });
+    try {
+        await katexReady;
+        spots.forEach(spot => window.katex.render(spot.dataset.tex, spot, { throwOnError: false }));
+    } catch (error) {
+        console.error(error); // 載不到就照原樣顯示算式的寫法
+        katexReady = null;
+    }
+}
 function markdownToFragment(source, path) {
     const body = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '');
-    const { text, notes } = takeNotes(convertWikiLinks(cleanObsidian(body)), note => marked.parseInline(note, { breaks: true, gfm: true }));
+    // 數學式 $...$ 先收起來，免得裡面的 \ 和 _ 被當成 md 語法；裡面有中文的不算
+    const maths = body.replace(/\$(?=\S)([^$\n\u4e00-\u9fff]*?[\\^_=][^$\n\u4e00-\u9fff]*?)(?<=\S)\$/g, (all, tex) => `<span class="math" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</span>`);
+    const { text, notes } = takeNotes(convertWikiLinks(cleanObsidian(maths)), note => marked.parseInline(note, { breaks: true, gfm: true }));
     const template = document.createElement('template');
     template.innerHTML = marked.parse(text, { breaks: true, gfm: true });
     const fragment = template.content;
@@ -681,7 +702,7 @@ function currentBlock(page) {
         return isVertical() ? rect.left < edge.right - 40 : rect.bottom > readingTop() + 10;
     });
 }
-const textBlocks = page => [...page.children].filter(block => !block.matches('.inline-note, .margin-notes'));
+const textBlocks = page => [...page.children].filter(block => !block.matches('.margin-notes'));
 function scrollToBlock(page, block) {
     if (isVertical()) {
         page.scrollLeft += block.getBoundingClientRect().right - page.getBoundingClientRect().right + 32;
@@ -797,7 +818,7 @@ const MAX_QUOTE = 120; // 名言最多幾個字，免得整篇被一次複製走
 const quoteText = (text, title) => `「${text}」\n——《${title}》，浮言亂語`;
 
 // 選取的文字；篇名下的字數、平仄小字、格名、註解編號不算
-const NOT_QUOTE = '.meta, .tone, .tone-remark, .tune-form, .note-ref, .note-number, .inline-note, .margin-notes';
+const NOT_QUOTE = '.meta, .tone, .tone-remark, .tune-form, .note-ref, .note-number, .margin-notes';
 function selectedQuote() {
     const selection = getSelection();
     const page = content.querySelector('.page');
@@ -974,6 +995,7 @@ async function renderReader(item, id) {
     if (item.poems !== undefined) layOutPoems(fragment);
     page.append(fragment);
     readerNotes = notes.length ? createNotes(notes, page, isVertical) : null;
+    drawMath(page);
     content.querySelector('[data-action="tones"]').hidden = !hasTones;
     page.addEventListener('wheel', event => {
         // 直排時把上下滾動換成左右翻；翻到底就讓整頁繼續捲

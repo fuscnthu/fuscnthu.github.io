@@ -1,4 +1,4 @@
-// 註解：螢幕夠寬時做成邊注（橫排在書頁外側，直排在上方像眉批），放不下時點編號就地展開
+// 註解：螢幕夠寬時做成邊注（橫排在書頁外側，直排在上方像眉批），不然點編號或滑鼠移上去，在旁邊浮出小框
 // 支援 [^1] 加 [^1]: 內容、^[行內註解]，以及 [1] 加行首 [1] 內容
 
 // 收合圖示 <｜，和左欄那顆同一個形狀，方向由 style.css 轉
@@ -39,7 +39,65 @@ export function takeNotes(body, parseInline) {
 
 export const wantsMargin = () => localStorage.getItem('sideNotes') === 'on';
 
+// 註解的小框：浮在編號旁邊，不推開正文，也不超出畫面。整個網站共用一個
+let pop = null;
+let shownFor = null;
+let pinned = false; // 點開的會留著，滑鼠移上去的移開就收
+let leaving = 0;
+function hidePop() {
+    clearTimeout(leaving);
+    if (!shownFor) return;
+    shownFor.setAttribute('aria-expanded', 'false');
+    shownFor = null;
+    pinned = false;
+    pop.hidden = true;
+}
+function showPop(button, html, vertical, pin) {
+    if (!pop) {
+        pop = document.createElement('div');
+        pop.className = 'note-pop';
+        pop.setAttribute('role', 'note');
+        document.body.append(pop);
+        pop.addEventListener('pointerenter', () => clearTimeout(leaving));
+        pop.addEventListener('pointerleave', () => { if (!pinned) leaving = setTimeout(hidePop, 200); });
+        document.addEventListener('pointerdown', event => { if (shownFor && !pop.contains(event.target) && !shownFor.contains(event.target)) hidePop(); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') hidePop(); });
+        addEventListener('scroll', hidePop, { capture: true, passive: true });
+        addEventListener('resize', hidePop);
+        addEventListener('hashchange', hidePop);
+    }
+    hidePop();
+    shownFor = button;
+    pinned = pin;
+    button.setAttribute('aria-expanded', 'true');
+    pop.innerHTML = html;
+    pop.classList.toggle('vertical-note', vertical);
+    pop.hidden = false;
+    pop.style.left = pop.style.top = '0';
+    const spot = button.getBoundingClientRect();
+    const gap = 6;
+    const edge = 10;
+    const fit = (wanted, size, room) => Math.max(edge, Math.min(wanted, room - size - edge));
+    let left;
+    let top;
+    if (vertical) {
+        // 直排：放在編號左邊那一行的位置，放不下就放右邊
+        left = spot.left - gap - pop.offsetWidth;
+        if (left < edge) left = spot.right + gap;
+        left = fit(left, pop.offsetWidth, innerWidth);
+        top = fit(spot.top, pop.offsetHeight, innerHeight);
+    } else {
+        // 橫排：放在編號下面，下面放不下就放上面
+        top = spot.bottom + gap;
+        if (top + pop.offsetHeight > innerHeight - edge && spot.top - gap - pop.offsetHeight >= edge) top = spot.top - gap - pop.offsetHeight;
+        left = fit(spot.left - 16, pop.offsetWidth, innerWidth);
+    }
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+}
+
 export function createNotes(notes, page, isVertical) {
+    hidePop();
     const refs = [...page.querySelectorAll('.note-ref')];
     const margin = document.createElement('div');
     margin.className = 'margin-notes';
@@ -50,35 +108,28 @@ export function createNotes(notes, page, isVertical) {
         margin.append(aside);
         return aside;
     });
-    refs.forEach((ref, i) => {
+    refs.forEach(ref => {
         const number = Number(ref.dataset.note);
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = number;
         button.setAttribute('aria-label', `註解 ${number}`);
+        const html = () => `<span class="note-number">${number}</span>${notes[number - 1]}`;
         button.addEventListener('click', () => {
             if (page.classList.contains('with-margin')) {
                 sideNotes[number - 1].animate([{ background: 'var(--band)' }, { background: 'transparent' }], 1500);
                 return;
             }
-            const id = `inline-note-${i}`;
-            const shown = document.getElementById(id);
-            button.setAttribute('aria-expanded', String(!shown));
-            if (shown) return shown.remove();
-            const box = document.createElement('div');
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'fold-icon';
-            close.innerHTML = FOLD_ICON;
-            close.title = '收合註解';
-            close.setAttribute('aria-label', `收合註解 ${number}`);
-            close.addEventListener('click', () => { button.click(); button.focus(); });
-            box.className = 'inline-note';
-            box.id = id;
-            box.innerHTML = `<div><span class="note-number">${number}</span>${notes[number - 1]}</div>`;
-            box.append(close);
-            [...page.children].find(child => child.contains(ref)).after(box);
+            // 再點一次收起
+            if (shownFor === button && pinned) return hidePop();
+            showPop(button, html(), isVertical(), true);
         });
+        // 滑鼠移上去也浮出來，移開就收
+        button.addEventListener('pointerenter', event => {
+            if (event.pointerType !== 'mouse' || page.classList.contains('with-margin') || pinned) return;
+            showPop(button, html(), isVertical(), false);
+        });
+        button.addEventListener('pointerleave', () => { if (!pinned) leaving = setTimeout(hidePop, 200); });
         ref.append(button);
     });
     const list = document.createElement('section');
@@ -93,8 +144,7 @@ export function createNotes(notes, page, isVertical) {
         const show = wantsMargin() && hasRoom();
         page.classList.toggle('with-margin', show);
         if (!show) return;
-        page.querySelectorAll('.inline-note').forEach(box => box.remove());
-        refs.forEach(ref => ref.firstChild.removeAttribute('aria-expanded'));
+        hidePop();
         const edge = page.getBoundingClientRect();
         let used = isVertical() ? Infinity : 0;
         sideNotes.forEach((aside, i) => {
