@@ -79,7 +79,12 @@ body {
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-h1, h2, h3 { font-family: var(--serif); line-height: 1.4; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.4; text-wrap: balance; } /* 標題折行時每行差不多長 */
+/* 中文和英文、數字之間自動留一點空隙；標點照中文的規矩斷行；數字等寬才對得齊 */
+body { text-autospace: normal; line-break: strict; }
+.meta { font-variant-numeric: tabular-nums; }
+/* 段落最後一行不要只剩一兩個字 */
+.page p:not(.verse, .poem), .page li, .excerpt, .novel-list p, .about, .volume-page, .seek-intro, .note-pop { text-wrap: pretty; }
 h1 { font-size: 1.8rem; margin: 0 0 1rem; }
 ul { margin: 0; padding: 0; list-style: none; }
 img { max-width: 100%; }
@@ -289,7 +294,7 @@ img { max-width: 100%; }
 /* 篇名放不下時，日期自己掉到下一行靠右，不擠篇名 */
 .with-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .with-note a { flex: 0 1 auto; min-width: min(6em, 100%); }
-.with-note .meta { flex: none; margin-inline-start: auto; }
+.with-note .meta { flex: none; margin-inline-start: auto; white-space: nowrap; }
 .pick + .pick { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .novel-list li { padding: 1rem 0; border-top: 1px solid var(--line); }
 .novel-list li:first-child { border-top: 0; padding-top: 0; }
@@ -412,7 +417,9 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .page p { margin: 0; margin-block-end: .7em; text-indent: calc(2em * var(--text-scale)); text-align: justify; }
 .page p:is(.verse, .poem) { padding-inline-start: calc(2em * var(--text-scale)); text-indent: 0; text-align: start; }
 .clause { display: inline-block; max-inline-size: 100%; text-indent: 0; }
-.page h1, .page h2, .page h3 { margin: 0; margin-block: 1.6em .7em; }
+/* 小標離上一段遠、離自己的內文近，靠間距分出層次 */
+.page h1, .page h2, .page h3 { margin: 0; margin-block: 2.2em .5em; }
+.page :is(h1, h2, h3) + :is(h2, h3) { margin-block-start: .8em; }
 .page hr { width: 1.5em; height: 1.5em; margin-block: 2.5em; margin-inline: auto; border: 0; background: var(--flower) center / contain no-repeat; }
 .page blockquote { margin: 0; margin-block: 1em; padding-inline-start: 1em; border-inline-start: 2px solid var(--line); }
 .page mark { color: #0c1f17; }
