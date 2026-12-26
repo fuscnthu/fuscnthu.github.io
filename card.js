@@ -1,63 +1,38 @@
 // 摘句圖卡：把選的句子畫成直排的圖，可以存下來分享。顏色跟著網站的深淺色
+import { paintBranch } from './plum.js?v=3';
+
 const WIDTH = 1080;
 const HEIGHT = 1350;
-const PETAL = 'M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z';
 const TURNED = /[「」『』（）《》〈〉【】—…～\-─]/; // 直排時要轉 90 度的符號
 const CORNER = /[，。、]/; // 直排時靠右上的標點
 const CLOSING = /[，。、；：？！」』）》〉】]/;
 const FONT = '"Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", serif';
 
-function blossom(ctx, x, y, size, turn, colors) {
+// 左下角伸出來的一枝水墨梅，和首頁那棵同一種畫法。[x, y, 粗細]，最後一條是主幹
+const LIMBS = [
+    [[105, 400, 13], [170, 385, 9], [215, 400, 6.5], [265, 370, 4], [300, 375, 1.5]],
+    [[70, 490, 12], [30, 430, 8], [45, 380, 5], [20, 335, 2]],
+    [[120, 330, 9], [185, 300, 6], [205, 260, 4], [250, 240, 1.5]],
+    [[-12, 566, 27], [60, 500, 22], [110, 430, 18], [100, 360, 14], [150, 300, 10], [140, 240, 6], [175, 190, 2.5]]
+];
+const BRANCH_SCALE = 1.75;
+function branch(ctx) {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(turn);
-    ctx.scale(size / 100, size / 100);
-    const petal = new Path2D(PETAL);
-    for (let i = 0; i < 5; i++) {
-        ctx.fillStyle = colors.petalLight;
-        ctx.strokeStyle = colors.petal;
-        ctx.lineWidth = 2;
-        ctx.fill(petal);
-        ctx.stroke(petal);
-        ctx.rotate(Math.PI * 2 / 5);
-    }
-    ctx.fillStyle = colors.heart;
-    ctx.beginPath();
-    ctx.arc(0, 0, 6, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 9; i++) {
-        ctx.beginPath();
-        ctx.arc(15 * Math.sin(i * Math.PI * 2 / 9), -15 * Math.cos(i * Math.PI * 2 / 9), 2, 0, Math.PI * 2);
-        ctx.fill();
-    }
+    ctx.translate(0, HEIGHT - 560 * BRANCH_SCALE);
+    const palette = paintBranch(ctx, LIMBS, { x: 520, y: 40 }, BRANCH_SCALE);
     ctx.restore();
-}
-
-// 左下角伸出來的一枝梅
-function branch(ctx, colors) {
-    ctx.save();
-    ctx.strokeStyle = colors.bark;
-    ctx.lineCap = 'round';
-    const twig = (width, path) => { ctx.lineWidth = width; ctx.stroke(new Path2D(path)); };
-    twig(16, 'M-20 1290C120 1230 200 1130 250 1010');
-    twig(10, 'M250 1010C275 940 330 900 400 880');
-    twig(7, 'M190 1150C260 1130 320 1150 380 1120');
-    twig(6, 'M250 1010C230 950 180 910 150 850');
-    twig(4, 'M400 880C440 868 470 840 490 810');
-    [[250, 1004, 92, .3], [398, 878, 78, 1.1], [150, 852, 70, 2], [382, 1118, 84, .7], [300, 938, 56, 2.6], [492, 806, 46, .2], [205, 1146, 50, 1.6], [96, 1232, 64, 2.2]]
-        .forEach(([x, y, size, turn]) => blossom(ctx, x, y, size, turn, colors));
-    ctx.fillStyle = colors.petalLight;
-    [[560, 1040, .5], [640, 1190, 2.1], [470, 1250, 1.2], [760, 1110, 2.8]].forEach(([x, y, turn]) => {
+    // 幾片落花
+    [[590, 1090, .5, 2], [668, 1216, 2.1, 1], [452, 1262, 1.2, 2], [770, 1130, 2.8, 3], [540, 1196, 1.9, 1]].forEach(([x, y, turn, shade]) => {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(turn);
-        ctx.globalAlpha = .8;
+        ctx.fillStyle = `rgb(${palette.petals[shade].join()})`;
+        ctx.globalAlpha = .85;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 13, 7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     });
-    ctx.restore();
 }
 
 // 直排的一個字：括號、破折號轉 90 度，逗號句號靠右上，英數字側躺
@@ -88,7 +63,9 @@ function columnsOf(text, roomAt) {
     return columns;
 }
 
-export async function makeCard({ text, title, collection }) {
+export async function makeCard({ text: quote, title, chineseDate }) {
+    // 句子裡的日期直排時改成國字
+    const text = quote.replace(/(\d{4})\s*[·．.\/-]\s*(\d{1,2})\s*[·．.\/-]\s*(\d{1,2})/g, (all, ...parts) => chineseDate(parts.slice(0, 3).join('-')));
     const style = getComputedStyle(document.documentElement);
     const color = name => style.getPropertyValue(name).trim();
     const colors = { paper: color('--paper'), text: color('--text'), muted: color('--muted'), line: color('--line'), petal: color('--petal'), petalLight: color('--petal-light'), heart: color('--heart'), bark: color('--bark') };
@@ -106,7 +83,7 @@ export async function makeCard({ text, title, collection }) {
     ctx.lineWidth = 2;
     ctx.strokeRect(36, 36, WIDTH - 72, HEIGHT - 72);
     ctx.strokeRect(46, 46, WIDTH - 92, HEIGHT - 92);
-    branch(ctx, colors);
+    branch(ctx);
 
     // 字的大小看句子長短：短句大字，長句小字，放得下為止
     const top = 150;
@@ -115,7 +92,7 @@ export async function makeCard({ text, title, collection }) {
     let columns;
     for (; size >= 34; size -= 2) {
         const room = bottom => Math.floor((bottom - top) / (size * 1.12));
-        columns = columnsOf(text, i => right - (i + 1) * size * 1.75 < 540 ? room(770) : room(HEIGHT - 150));
+        columns = columnsOf(text, i => right - (i + 1) * size * 1.75 < 600 ? room(640) : room(HEIGHT - 150));
         if (columns.length * size * 1.75 <= WIDTH - 420) break;
     }
     ctx.fillStyle = colors.text;
@@ -139,6 +116,5 @@ export async function makeCard({ text, title, collection }) {
     ctx.font = `400 26px ${FONT}`;
     ctx.fillStyle = colors.muted;
     ctx.fillText('fuscnthu.github.io', WIDTH - 80, HEIGHT - 76);
-    void collection;
     return canvas;
 }

@@ -1,10 +1,9 @@
 import { plantGarden } from './garden.js?v=7';
-import { showPlum } from './plum.js?v=2';
+import { showPlum } from './plum.js?v=3';
 import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
-import { makeCard } from './card.js?v=1';
 
 const KIND_LABEL = { document: '設定', image: '圖片' };
 
@@ -56,8 +55,14 @@ function normalizeItem(raw) {
     };
 }
 
+// index.html 一開頭就先去抓的檔案，這裡直接接手，不用等程式載完才開始抓
+function early(file) {
+    const waiting = window.earlyFiles?.[file];
+    if (waiting) delete window.earlyFiles[file];
+    return waiting || fetch(encodePath(file), { cache: 'no-cache' });
+}
 async function loadJson(file) {
-    const response = await fetch(file, { cache: 'no-cache' });
+    const response = await early(file);
     if (!response.ok) throw new Error(`讀不到 ${file}`);
     return response.json();
 }
@@ -65,7 +70,7 @@ const loadItems = async () => (await loadJson('metadata.json')).map(normalizeIte
 
 // 使用者自己寫的清單檔，取出每一行「- 」後面的字；讀不到就當作沒寫
 async function loadList(file) {
-    const response = await fetch(encodePath(file), { cache: 'no-cache' }).catch(() => null);
+    const response = await early(file).catch(() => null);
     const text = response?.ok ? await response.text() : '';
     return [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
 }
@@ -281,7 +286,7 @@ function renderHome() {
             </div>
             <div>
                 ${box('最近收錄', `<ul class="link-list">${latest.map(novel => `
-                    <li class="with-note"><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a><span class="meta">${novel.written}</span></li>`).join('')}</ul>`)}
+                    <li class="with-note"><a href="${itemLink(novel)}">${escapeHtml(novel.title)}</a><span class="meta">${chineseDate(novel.written)}</span></li>`).join('')}</ul>`)}
                 ${isPeeking() ? box('設定', settingsTree(ofType('document')), allPeopleButton()) : ''}
                 ${peekButton()}
             </div>
@@ -396,6 +401,15 @@ function renderContents(name, list) {
 }
 
 // ---------- 尋他 ----------
+
+// 2026-04-24 → 二〇二六年四月二十四日；只寫到年或月的就到那裡為止
+const DIGITS = '〇一二三四五六七八九';
+const chineseNumber = n => (n >= 20 ? DIGITS[Math.floor(n / 10)] : '') + (n >= 10 ? '十' : '') + (n % 10 || !n ? DIGITS[n % 10] : '');
+function chineseDate(date) {
+    const [year, month, day] = String(date).split(/[-/.]/);
+    if (!/^\d{4}$/.test(year)) return date;
+    return [...year].map(digit => DIGITS[digit]).join('') + '年' + (Number(month) ? chineseNumber(Number(month)) + '月' : '') + (Number(month) && Number(day) ? chineseNumber(Number(day)) + '日' : '');
+}
 
 // 詩詞曲裡寫到那幾個字的句子收在一頁，點了跳到那一首。格律和解說不算
 const SEEK_PAGE = '尋他';
@@ -921,7 +935,7 @@ async function renderReader(item, id) {
     const hasOwnTitle = fragment.firstElementChild?.tagName === 'H1';
     const meta = [
         item.words && `${formatNumber(item.words)} 字`,
-        item.written ? `${item.written} 寫` : item.date && `${item.date} 收錄`
+        item.written ? `${chineseDate(item.written)}寫` : item.date && `${chineseDate(item.date)}收錄`
     ].filter(Boolean).join('　');
 
     setPage(item.title, `
@@ -1254,7 +1268,8 @@ document.getElementById('card-button').addEventListener('click', async () => {
     quoteTools.hidden = true;
     if (!quote) return showToast('沒有抓到文字，再選一次看看');
     try {
-        const canvas = await makeCard({ text: quote, title: item.title });
+        const { makeCard } = await import('./card.js?v=2'); // 要做圖卡時才載
+        const canvas = await makeCard({ text: quote, title: item.title, chineseDate });
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         cardFile = new File([blob], `浮言亂語-${item.title}.png`, { type: 'image/png' });
         URL.revokeObjectURL(cardImage.src);

@@ -59,9 +59,19 @@ function sample(points, spacing = 1.6) {
     return out;
 }
 
-function paint(pen, palette) {
+// branch 有給的時候只畫那幾枝（摘句圖卡用）：{ limbs, light: 光從哪裡來 }，不畫月亮、山和地面
+function paint(pen, palette, branch = null) {
     const random = seededRandom(41);
     const range = (a, b) => a + random() * (b - a);
+    const light = branch?.light || MOON;
+    const limbs = branch?.limbs || LIMBS;
+    if (!branch) paintScene(pen, palette, random, range);
+    paintTree(pen, palette, random, range, light, limbs, !branch);
+}
+
+const slope = x => 318 - 26 * Math.exp(-(((x - 630) / 190) ** 2));
+
+function paintScene(pen, palette, random, range) {
 
     // ---------- 月亮與光暈 ----------
     const glow = pen.createRadialGradient(MOON.x, MOON.y, MOON.r * .6, MOON.x, MOON.y, MOON.r * 2.6);
@@ -104,7 +114,6 @@ function paint(pen, palette) {
     pen.fillRect(0, 0, 330, HEIGHT);
     pen.restore();
 
-    const slope = x => 318 - 26 * Math.exp(-(((x - 630) / 190) ** 2));
     const soil = pen.createLinearGradient(0, 288, 0, HEIGHT);
     soil.addColorStop(0, rgba(palette.ground, .75));
     soil.addColorStop(1, rgba(palette.ground, .4));
@@ -126,10 +135,13 @@ function paint(pen, palette) {
         pen.fill();
     }
 
+}
+
+function paintTree(pen, palette, random, range, light, LIMBS, isRooted) {
     // ---------- 枝幹 ----------
     const towardMoon = (x, y) => {
-        const dx = MOON.x - x;
-        const dy = MOON.y - y;
+        const dx = light.x - x;
+        const dy = light.y - y;
         const far = Math.hypot(dx, dy) || 1;
         return [dx / far, dy / far, far];
     };
@@ -308,7 +320,7 @@ function paint(pen, palette) {
     LIMBS.forEach(inkLimb);
 
     // 樹根抓地
-    [[-1, 34], [1, 30], [-1, 18], [1, 44]].forEach(([direction, reach]) => {
+    if (isRooted) [[-1, 34], [1, 30], [-1, 18], [1, 44]].forEach(([direction, reach]) => {
         inkLimb([[608 + direction * 10, 292, 13], [608 + direction * (10 + reach * .5), 301, 7], [608 + direction * (12 + reach), 306 + random() * 4, 1.5]]);
     });
 
@@ -323,7 +335,7 @@ function paint(pen, palette) {
     });
 
     // 落花
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; isRooted && i < 46; i++) {
         const x = range(430, 756);
         const color = palette.petals[1 + Math.floor(random() * 3)];
         pen.fillStyle = rgba(color, .9);
@@ -331,6 +343,17 @@ function paint(pen, palette) {
         pen.ellipse(x, slope(x) + range(3, 18), range(2, 3.6), range(1, 1.7), range(-.5, .5), 0, 7);
         pen.fill();
     }
+}
+
+// 摘句圖卡的一枝梅，畫法和首頁的樹一樣。座標照 limbs 的寫法，scale 是放大幾倍
+export function paintBranch(pen, limbs, light, scale) {
+    const palette = PALETTES[document.documentElement.dataset.theme] || PALETTES.light;
+    pen.save();
+    pen.scale(scale, scale);
+    pen.lineCap = 'round';
+    paint(pen, palette, { limbs, light });
+    pen.restore();
+    return palette;
 }
 
 const painted = {}; // 每種配色只畫一次
