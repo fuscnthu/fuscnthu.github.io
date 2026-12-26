@@ -1171,24 +1171,24 @@ async function route() {
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
 // 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出「卜」形的兆紋，「卜」的一聲
 const ORACLE = `
-    <svg viewBox="0 0 260 280" aria-hidden="true">
+    <svg viewBox="0 0 310 280" aria-hidden="true">
         <g class="oracle-back">
             <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 215 140 246 118 264L108 262L100 250L92 262L82 264C60 246 44 215 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
             <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 250M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M64 238L80 233L100 231L120 233L136 238"/>
-            <g class="oracle-pits"><ellipse cx="132" cy="92" rx="3.4" ry="10"/><circle cx="123" cy="92" r="5.5"/><ellipse cx="68" cy="92" rx="3.4" ry="10"/><circle cx="77" cy="92" r="5.5"/><ellipse cx="132" cy="150" rx="3.4" ry="10"/><circle cx="123" cy="150" r="5.5"/><ellipse cx="68" cy="150" rx="3.4" ry="10"/><circle cx="77" cy="150" r="5.5"/><ellipse cx="127" cy="206" rx="3.4" ry="10"/><circle cx="118" cy="206" r="5.5"/><ellipse cx="73" cy="206" rx="3.4" ry="10"/><circle cx="82" cy="206" r="5.5"/></g>
-            <circle class="oracle-char" cx="123" cy="150" r="7.5"/>
-            <circle class="oracle-glow" cx="123" cy="150" r="6"/>
-            <path class="oracle-smoke" pathLength="1" d="M123 144C115 130 131 120 123 106C116 94 130 84 124 70"/>
-            <g class="oracle-incense"><path d="M124 151L206 262"/><circle cx="124" cy="151" r="4.6"/></g>
+            <g class="oracle-pits"><ellipse cx="121" cy="92" rx="3.2" ry="9.5"/><circle cx="112.5" cy="92" r="5"/><ellipse cx="79" cy="92" rx="3.2" ry="9.5"/><circle cx="87.5" cy="92" r="5"/><ellipse cx="150" cy="92" rx="3.2" ry="9.5"/><circle cx="141.5" cy="92" r="5"/><ellipse cx="50" cy="92" rx="3.2" ry="9.5"/><circle cx="58.5" cy="92" r="5"/><ellipse cx="121" cy="150" rx="3.2" ry="9.5"/><circle cx="112.5" cy="150" r="5"/><ellipse cx="79" cy="150" rx="3.2" ry="9.5"/><circle cx="87.5" cy="150" r="5"/><ellipse cx="150" cy="150" rx="3.2" ry="9.5"/><circle cx="141.5" cy="150" r="5"/><ellipse cx="50" cy="150" rx="3.2" ry="9.5"/><circle cx="58.5" cy="150" r="5"/><ellipse cx="120" cy="206" rx="3.2" ry="9.5"/><circle cx="111.5" cy="206" r="5"/><ellipse cx="80" cy="206" rx="3.2" ry="9.5"/><circle cx="88.5" cy="206" r="5"/><ellipse cx="144" cy="206" rx="3.2" ry="9.5"/><circle cx="135.5" cy="206" r="5"/><ellipse cx="56" cy="206" rx="3.2" ry="9.5"/><circle cx="64.5" cy="206" r="5"/></g>
+            <circle class="oracle-char" cx="141.5" cy="150" r="7"/>
+            <circle class="oracle-glow" cx="141.5" cy="150" r="5.5"/>
+            <path class="oracle-smoke" pathLength="1" d="M141 144C133 130 149 120 141 106C134 94 148 84 142 70"/>
+            <g class="oracle-incense"><path d="M142 151L224 262"/><circle cx="142" cy="151" r="4.6"/></g>
         </g>
         <g class="oracle-front">
             <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 215 140 246 118 264L108 262L100 250L92 262L82 264C60 246 44 215 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
             <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 250M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M64 238L80 233L100 231L120 233L136 238"/>
             <g class="oracle-spots"><circle cx="60" cy="100" r="2"/><circle cx="142" cy="78" r="1.5"/><circle cx="118" cy="200" r="2.2"/><circle cx="84" cy="168" r="1.4"/><circle cx="150" cy="140" r="1.8"/><circle cx="76" cy="226" r="1.6"/><circle cx="112" cy="36" r="1.5"/></g>
-            <path class="oracle-crack" pathLength="1" d="M67 135L69 145L67 154L68 165"/>
-            <path class="oracle-crack late" pathLength="1" d="M68 149L75 147L82 143"/>
+            <path class="oracle-crack" pathLength="1" d="M49 135L51 145L49 154L50 165"/>
+            <path class="oracle-crack late" pathLength="1" d="M50 149L57 147L64 143"/>
         </g>
-        <text class="oracle-pop" x="212" y="104" text-anchor="middle">卜</text>
+        <g class="oracle-pop"><path d="M206 48L186 70L206 92"/><text x="258" y="106" text-anchor="middle">卜</text></g>
     </svg>`;
 let rolling = null;
 function rollDice() {

@@ -166,7 +166,7 @@ img { max-width: 100%; }
 button.heading-button { color: var(--link); font-family: inherit; cursor: pointer; }
 /* 貞的動畫（全長約 2 秒）：線香灼腹甲背面的圓凹 → 翻面 → 正面裂出卜形兆紋，跳出「卜」 */
 .oracle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); cursor: pointer; animation: oracle-in .2s ease-out; }
-.oracle svg { width: min(17rem, 72vw); overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
+.oracle svg { width: min(20.5rem, 86vw); overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
 .oracle-plate { fill: #e7d8b4; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
 .oracle-back .oracle-plate { fill: #cdb98e; }
 .oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
@@ -182,7 +182,8 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .oracle-smoke { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-linecap: round; opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-smoke 2s linear forwards; }
 .oracle-crack { fill: none; stroke: #2b1a10; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .16s ease-out 1.32s forwards; }
 .oracle-crack.late { animation-delay: 1.46s; animation-duration: .1s; }
-.oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 104px var(--serif); opacity: 0; transform-origin: 212px 70px; animation: oracle-pop .2s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards, oracle-shake .13s ease-in-out 1.66s 2; }
+.oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 104px var(--serif); opacity: 0; transform-origin: 240px 70px; animation: oracle-pop .2s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards, oracle-shake .13s ease-in-out 1.66s 2; }
+.oracle-pop path { fill: none; stroke: var(--text); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; paint-order: normal; filter: drop-shadow(0 0 2px var(--bg)); } /* 「<」：尖端朝龜甲，表示是龜甲叫的 */
 @keyframes oracle-in { from { opacity: 0; } }
 @keyframes oracle-back { 0%, 50% { transform: none; } 57%, 100% { transform: scaleX(0); } }
 @keyframes oracle-front { 0%, 57% { transform: scaleX(0); } 64%, 100% { transform: none; } }
