@@ -31,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap">
     <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <link rel="stylesheet" href="style.css?v=68">
+    <link rel="stylesheet" href="style.css?v=69">
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,6 +49,7 @@
     <header class="topbar">
         <button id="menu-button" class="btn menu-button" aria-expanded="false" aria-controls="sidebar">選單</button>
         <a class="brand" href="#/">浮言亂語</a>
+        <button id="search-toggle" class="btn search-toggle" aria-label="搜尋" aria-expanded="false" aria-controls="search-form"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 13L18 18M14.500 8A6.500 6.500 0 1 1 1.500 8A6.500 6.500 0 0 1 14.500 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <form id="search-form" class="search" role="search">
             <input type="search" id="search-input" placeholder="搜尋篇名、內文、人物" aria-label="搜尋">
             <button class="btn">搜尋</button>
@@ -62,7 +63,7 @@
 
     <div class="layout">
         <button id="sidebar-toggle" class="sidebar-toggle" aria-controls="sidebar"><svg viewBox="0 0 16 20" aria-hidden="true"><use href="#fold"/></svg></button>
-        <nav id="sidebar" class="sidebar" aria-label="網站導覽"></nav>
+        <nav id="sidebar" class="sidebar" aria-label="網站導覽"><div id="menu-tools" class="menu-tools"></div><div id="sidebar-list"></div></nav>
         <main id="content" class="content" tabindex="-1"><p>載入中……</p></main>
     </div>
 
@@ -76,6 +77,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=84"></script>
+    <script type="module" src="script.js?v=85"></script>
 </body>
 </html>

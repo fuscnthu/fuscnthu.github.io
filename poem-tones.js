@@ -143,6 +143,43 @@ export function shrinkExtras(fragment) {
     }
 }
 
+// 詩詞的句子不縮首行、不把字距撐開；一行放不下時在標點後面換行，太長的句子才從中間斷
+const CLAUSE_END = /[，。、；：？！…]/;
+export function layOutPoems(fragment) {
+    fragment.querySelectorAll('p').forEach(p => {
+        const text = readLine(p).replace(/（[^）]*）/g, '');
+        const clauses = text.split(/[，。、；：？！\s]/).map(countChars);
+        if (p.matches('.tone-remark') || !hasPause(text) || Math.max(...clauses) > 14) return; // 小序、解說照一般段落排
+        p.classList.add('poem');
+        p.querySelectorAll('.tune-form').forEach(note => p.append(note));
+        const parents = [p, ...p.querySelectorAll('span:not([class])')].filter(parent => [...parent.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) || parent.querySelector(':scope > .toned'));
+        parents.filter(parent => !parent.closest('.tone, .tune-form, .clause') && !parents.some(other => other !== parent && other.contains(parent))).forEach(splitClauses);
+    });
+}
+function splitClauses(parent) {
+    const nodes = [...parent.childNodes].flatMap(node => {
+        if (node.nodeType !== Node.TEXT_NODE) return [node];
+        return node.data.split(/(?<=[，。、；：？！…][」』）]*)(?![」』），。、；：？！…])/).map(part => document.createTextNode(part));
+    });
+    parent.replaceChildren();
+    let clause = null;
+    for (const node of nodes) {
+        if (node.nodeName === 'BR' || node.nodeType === Node.ELEMENT_NODE && node.matches('.tune-form, img, .note-ref') && !clause) {
+            clause = null;
+            parent.append(node);
+            continue;
+        }
+        // 標點後面的引號跟著前一句
+        if (clause && CLAUSE_END.test(clause.textContent.at(-1)) && !/^[」』），。、；：？！…]/.test(node.textContent) && !node.matches?.('.note-ref')) clause = null;
+        if (!clause) {
+            clause = document.createElement('span');
+            clause.className = 'clause';
+            parent.append(clause);
+        }
+        clause.append(node);
+    }
+}
+
 // 標上平仄，並把格律從正文拿掉；格律和詞的字數對不上時，格律留在原位。回傳有沒有標到
 export function applyTones(fragment, forms = []) {
     const sections = [[]];

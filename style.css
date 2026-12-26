@@ -24,6 +24,7 @@
     --sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
     --flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23cf3a4c'%3E%3Cpath d='M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z' transform='rotate(0)'/%3E%3Cpath d='M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z' transform='rotate(72)'/%3E%3Cpath d='M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z' transform='rotate(144)'/%3E%3Cpath d='M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z' transform='rotate(216)'/%3E%3Cpath d='M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='6' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(0)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(40)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(80)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(120)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(160)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(200)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(240)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(280)' fill='%23f3cf7a'/%3E%3Ccircle cy='-15' r='2.4' transform='rotate(320)' fill='%23f3cf7a'/%3E%3C/svg%3E");
     --topbar-height: 60px;
+    --text-scale: 1;      /* 一個字實際是幾 em，由 script.js 量 */
     --measure: 36;        /* 橫排一行最多幾個字 */
     /* 質感：細顆粒、宣紙雲紋，都是半透明的，疊在底色上 */
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .14 0 0 0 0 .14 .42 0 0 0 -.175'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -127,6 +128,7 @@ img { max-width: 100%; }
 }
 .brand { color: var(--text); font: 700 1.25rem var(--serif); white-space: nowrap; }
 .brand:hover { text-decoration: none; }
+.search-toggle, .menu-tools { display: none; }
 .search { display: flex; flex: 1; gap: .5rem; max-width: 32rem; margin: 0 auto; }
 .search input {
     flex: 1;
@@ -253,7 +255,7 @@ img { max-width: 100%; }
 .box p { margin: 0 0 .6rem; }
 .box > :last-child { margin-bottom: 0; }
 .excerpt, .quotes { font-family: var(--serif); line-height: 1.9; }
-.excerpt { text-indent: 2em; }
+.excerpt { text-indent: calc(2em * var(--text-scale)); }
 .quotes li + li { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .quotes a { margin-left: .5rem; }
 .description { white-space: pre-line; }
@@ -338,15 +340,13 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .contents li .meta { flex: none; font-family: var(--sans); }
 
 /* 故事集是一本一本的書：布面封皮、左邊書脊、直排書名，翻開是簡介 */
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1.25rem 1rem; }
+.shelf { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1.25rem 1rem; }
+.shelf li { display: grid; }
+/* 封面和簡介疊在同一格，每本書都跟最高的那本一樣高 */
 .volume {
     --cloth-color: #3d6f52;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 12.5rem;
-    padding: 1rem .75rem .75rem 1.5rem;
+    display: grid;
+    min-height: 12.5rem;
     border-radius: 3px 7px 7px 3px;
     background: linear-gradient(to right, rgb(0 0 0 / .32) 0 .55rem, rgb(255 255 255 / .14) .6rem .7rem, transparent .8rem), repeating-linear-gradient(0deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / .07) 0 1px, transparent 1px 3px), var(--cloth-color);
     box-shadow: inset -1px 0 rgb(255 255 255 / .2), 3px 3px 0 -1px var(--paper-edge), var(--lift);
@@ -357,9 +357,11 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .shelf li:nth-child(4n+2) .volume { --cloth-color: #8d3c49; }
 .shelf li:nth-child(4n+3) .volume { --cloth-color: #2f5a66; }
 .shelf li:nth-child(4n+4) .volume { --cloth-color: #755b34; }
-.volume-title { flex: 1; writing-mode: vertical-rl; padding: .6rem .3rem; border: 1px solid rgb(255 255 255 / .45); font: 700 1.2rem/1.3 var(--serif); letter-spacing: .08em; white-space: nowrap; }
+.volume > * { grid-area: 1 / 1; min-width: 0; }
+.volume-cover { display: flex; flex-direction: column; align-items: center; padding: 1rem .75rem .75rem 1.5rem; }
+.volume-title { flex: 1 0 auto; writing-mode: vertical-rl; padding: .6rem .3rem; border: 1px solid rgb(255 255 255 / .45); font: 700 1.2rem/1.3 var(--serif); letter-spacing: .08em; white-space: nowrap; }
 .volume-count { margin-top: .5rem; font-size: .8125rem; line-height: 1.3; }
-.volume-page { position: absolute; inset: .3rem .3rem .3rem .8rem; display: flex; flex-direction: column; gap: .4rem; padding: .7rem .65rem; border-radius: 1px 5px 5px 1px; background: var(--grain), var(--paper); color: var(--text); font: .9375rem/1.6 var(--serif); opacity: 0; transform-origin: left; transform: perspective(40rem) rotateY(-35deg); transition: opacity .2s, transform .25s; }
+.volume-page { margin: .3rem .3rem .3rem .8rem; display: flex; flex-direction: column; gap: .4rem; padding: .7rem .65rem; border-radius: 1px 5px 5px 1px; background: var(--grain), var(--paper); color: var(--text); font: .9375rem/1.6 var(--serif); opacity: 0; transform-origin: left; transform: perspective(40rem) rotateY(-35deg); transition: opacity .2s, transform .25s; }
 .volume-hint { display: none; margin-top: auto; color: var(--muted); font: .75rem var(--sans); }
 .volume.open .volume-hint { display: block; }
 .volume:focus-visible .volume-page, .volume.open .volume-page { opacity: 1; transform: none; }
@@ -405,8 +407,9 @@ summary h4 { margin: .15rem 0; color: var(--muted); font: .875rem var(--sans); }
 .page header { margin-block-end: 2.5em; }
 .page header h1 { margin: 0; font-size: 1.7em; }
 .page header .meta { margin: 0; font-family: var(--sans); font-size: .875rem; text-indent: 0; }
-.page p { margin: 0; margin-block-end: .7em; text-indent: 2em; text-align: justify; }
-.page p.verse { padding-inline-start: 2em; text-indent: 0; text-align: start; }
+.page p { margin: 0; margin-block-end: .7em; text-indent: calc(2em * var(--text-scale)); text-align: justify; }
+.page p:is(.verse, .poem) { padding-inline-start: calc(2em * var(--text-scale)); text-indent: 0; text-align: start; }
+.clause { display: inline-block; max-inline-size: 100%; text-indent: 0; }
 .page h1, .page h2, .page h3 { margin: 0; margin-block: 1.6em .7em; }
 .page hr { width: 1.5em; height: 1.5em; margin-block: 2.5em; margin-inline: auto; border: 0; background: var(--flower) center / contain no-repeat; }
 .page blockquote { margin: 0; margin-block: 1em; padding-inline-start: 1em; border-inline-start: 2px solid var(--line); }
@@ -565,17 +568,18 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .stickman-talk { position: absolute; left: 50%; bottom: 92px; z-index: 6; width: min(17rem, calc(100vw - 16px)); transform: translateX(-50%); padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--lift); text-align: center; }
 .stickman-talk p { margin: 0; text-wrap: balance; }
 .stickman-talk .link-button { font-size: .8125rem; }
-.about { position: relative; max-width: 42rem; margin: 5.5rem auto 0; padding: 2rem 2.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--grain), var(--panel); box-shadow: var(--lift); font-family: var(--serif); line-height: 1.9; }
+.about-page { max-width: 42rem; margin: 0 auto; }
+.about { padding: 2rem 2.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--grain), var(--panel); box-shadow: var(--lift); font-family: var(--serif); line-height: 1.9; }
 .about h1 { margin-top: 0; }
 /* 火柴人翹腳坐在卡片右上角 */
-.lounger { position: absolute; right: 1rem; bottom: 100%; left: 1rem; display: flex; justify-content: flex-end; align-items: flex-end; gap: .75rem; }
+.lounger { position: relative; margin: 0 .5rem; display: flex; justify-content: flex-end; align-items: flex-end; gap: .75rem; }
 .lounger svg { flex: none; width: 60px; height: 57px; margin-bottom: -2px; overflow: visible; fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .lounger circle { fill: var(--panel); }
 .lounger .face { stroke-width: 1.5; }
 .lounger use { stroke: none; }
 .lounger .foot { transform-origin: 0 -1px; animation: bob 1.8s ease-in-out infinite; }
 .stickman-home .lounger { display: none; }
-.about .lounger p { position: relative; margin: 0 0 1.25rem; padding: .3rem .8rem; border: 1px solid var(--muted); border-radius: 12px; background: var(--paper); font-size: 1rem; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.lounger p { position: relative; margin: 0 0 1.25rem; padding: .3rem .8rem; border: 1px solid var(--muted); border-radius: 12px; background: var(--paper); font-size: 1rem; line-height: 1.6; font-family: var(--serif); }
 .lounger p::after { content: ""; position: absolute; right: -6px; bottom: .7rem; width: 10px; height: 10px; border: 1px solid var(--muted); border-width: 1px 1px 0 0; background: var(--paper); transform: rotate(45deg); }
 @keyframes bob { 50% { transform: rotate(7deg); } }
 @media (prefers-reduced-motion: reduce) { .lounger .foot { animation: none; } }
@@ -599,29 +603,57 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 /* ---------- 手機 ---------- */
 
 @media (max-width: 800px) {
-    :root { --topbar-height: 104px; }
-    .topbar { flex-wrap: wrap; gap: .5rem; padding: .5rem 1rem; }
-    .topbar-actions { margin-left: auto; }
+    /* 頂列只有一排：搜尋按了才展開，放不下的按鈕由 script.js 收進選單 */
+    .topbar { gap: .5rem; min-height: 0; padding: .5rem 1rem; }
+    .topbar .btn { flex: none; }
+    .topbar > .topbar-actions { flex: none; margin-left: 0; }
+    .topbar.tight .brand { min-width: 0; overflow: hidden; }
+    .search-toggle { display: block; margin-left: auto; padding: .3rem .6rem; }
+    .search-toggle svg { display: block; width: 1.2rem; height: 1.2rem; }
+    .topbar-actions:empty { display: none; }
     .menu-button { display: block; }
     .sidebar-toggle { display: none; }
-    .search { order: 1; flex-basis: 100%; max-width: none; }
-    .dice-label, .petals-label { display: none; }
+    .search { display: none; position: absolute; top: 100%; left: 0; right: 0; max-width: none; padding: .5rem 1rem; border-bottom: 1px solid var(--line); background: var(--grain), var(--panel); box-shadow: var(--lift); }
+    .searching .search { display: flex; }
+    /* 看文章時頂列跟著捲走，只留文章自己的按鈕 */
+    .reading:not(.menu-open) .topbar { position: relative; }
+    .reading .reader-tools { top: 0; }
+    .topbar :is(.dice-label, .petals-label) { display: none; }
+    .menu-tools:not(:empty) { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
     .brand { font-size: 1.1rem; }
     .layout { display: block; padding: 1rem; }
-    .sidebar { display: none; margin-bottom: 1.5rem; padding: 1rem; border: 1px solid var(--line); background: var(--panel); }
+    .sidebar { display: none; position: fixed; z-index: 9; top: var(--topbar-height); left: 0; right: 0; max-height: calc(100dvh - var(--topbar-height)); padding: 1rem; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--line); background: var(--grain), var(--panel); box-shadow: var(--lift); }
     .sidebar.open { display: block; }
     .home-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .shelf { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
     .reader-tools { gap: .4rem; padding: .4rem .6rem; }
     .reader-tools .btn { padding: .4rem .5rem; font-size: .8125rem; }
-    .reader-where { min-width: 3.3rem; }
+    .reader-where[hidden] { display: none; }
     .reader-title { font-size: .9375rem; }
     .reader-world { font-size: .75rem; }
     .page { padding: 2rem 1.25rem; }
+    /* 一行剛好放整數個字，字距就不用撐開 */
+    .page p { text-align: start; }
+    .page { --cell: calc(var(--reader-size) * var(--text-scale)); }
     .reader.vertical .page { height: calc(100dvh - var(--topbar-height) - 8rem); padding: 1.5rem; }
+    .page p:is(.verse, .poem) { padding-inline-start: 0; }
+    .contents { padding: 2rem 1.1rem; }
+    /* 目錄：章次和字數一排，篇名自己一整排 */
+    .contents li a { flex-wrap: wrap; gap: 0 .75rem; }
+    .contents-dots { display: none; }
+    .contents li .meta { flex: 0 1 auto; margin-left: auto; text-align: right; }
+    .contents-label { order: -2; }
+    .contents-label ~ .meta { order: -1; }
+    .contents-label ~ .contents-title { flex-basis: 100%; }
+    .chapter-nav { flex-wrap: wrap; }
+    .chapter-nav > * { flex: 1 1 100%; }
+    .chapter-count { order: -1; flex-direction: row; justify-content: center; gap: .75rem; }
+    .chapter-link:empty { display: none; }
+    .about { padding: 1.5rem 1.25rem; }
     .book { padding: 0 6px 6px; }
     .book .reader-tools { margin: 0 -6px; }
     .book .sheet { padding-right: 6px; }
     .book.vertical .sheet { padding-left: 6px; }
-    .book .page { padding: 2rem 1.25rem 2rem 1.75rem; }
-    .book.vertical .page { padding: 1.5rem 1.75rem 1.5rem 1.25rem; }
+    .book .page { padding: 2rem 1rem 2rem 1.5rem; padding-inline: calc(1.5rem + mod(100% - 2.5rem, var(--cell)) / 2) calc(1rem + mod(100% - 2.5rem, var(--cell)) / 2); }
+    .book.vertical .page { height: calc(round(down, 100dvh - var(--topbar-height) - 11rem, var(--cell)) + 3rem); padding: 1.5rem 1.75rem 1.5rem 1.25rem; }
 }

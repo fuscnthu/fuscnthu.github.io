@@ -1,6 +1,6 @@
 import { plantGarden } from './garden.js?v=7';
 import { showPlum } from './plum.js?v=2';
-import { applyTones, markRhymes, shrinkExtras } from './poem-tones.js?v=12';
+import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.js?v=13';
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=4';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
@@ -9,6 +9,8 @@ const KIND_LABEL = { document: '設定', image: '圖片' };
 
 const content = document.getElementById('content');
 const sidebar = document.getElementById('sidebar');
+const sidebarList = document.getElementById('sidebar-list');
+const topbar = document.querySelector('.topbar');
 const menuButton = document.getElementById('menu-button');
 const sidebarToggle = document.getElementById('sidebar-toggle');
 const themeButton = document.getElementById('theme-button');
@@ -211,6 +213,8 @@ function breadcrumb(item) {
 function setPage(title, html) {
     document.title = title ? `${title}｜浮言亂語` : '浮言亂語';
     content.innerHTML = html;
+    document.body.classList.toggle('reading', Boolean(content.querySelector('.reader')));
+    fitScreen();
     updateFocus();
 }
 
@@ -227,7 +231,7 @@ function renderSidebar() {
         return `<li><a href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>${note ? `<span class="meta">${escapeHtml(note)}</span>` : ''}</li>`;
     };
 
-    sidebar.innerHTML = `
+    sidebarList.innerHTML = `
         <ul>${link('#/', '首頁')}<li><button class="link-button" data-action="dice">隨機帶我去</button></li></ul>
         <div class="heading-row"><h2>故事集</h2>${allNovelsButton()}</div>
         <ul>${textsByCollection().map(([name, list]) => link(collectionLink(name), name, list.length)).join('')}</ul>
@@ -282,7 +286,7 @@ function bookshelf() {
         const count = `${list.length} 篇`;
         const blurb = blurbs.get(name);
         return `<li><a class="volume" href="${collectionLink(name)}">
-            <span class="volume-title">${escapeHtml(name)}</span><span class="volume-count">${count}</span>
+            <span class="volume-cover"><span class="volume-title">${escapeHtml(name)}</span><span class="volume-count">${count}</span></span>
             ${blurb ? `<span class="volume-page"><strong aria-hidden="true">${escapeHtml(name)}</strong><span>${escapeHtml(blurb)}</span><span class="volume-hint" aria-hidden="true">再點一下翻開</span></span>` : ''}</a></li>`;
     }).join('')}</ul>`;
 }
@@ -566,6 +570,12 @@ function markdownToFragment(source, path) {
     template.innerHTML = marked.parse(text, { breaks: true, gfm: true });
     const fragment = template.content;
 
+    // 標點前面多打的空白會讓標點單獨掉到下一行開頭
+    const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement?.closest('pre, code')) node.data = node.data.replace(/[ \t\u3000\u200b]+(?=[，。、；：？！」』）])/g, '');
+    }
     fragment.querySelectorAll('p').forEach(splitProse);
     fragment.querySelectorAll('p').forEach(p => {
         if (!p.textContent.trim() && !p.querySelector('img')) return p.remove(); // 圖片找不到時會留下空段落
@@ -801,16 +811,38 @@ function setupTools(tools) {
     const list = tools.querySelector('.more-tools');
     const where = tools.querySelector('.reader-where');
     const buttons = [...tools.querySelectorAll(':scope > .btn:not(.more-button)')];
-    const fits = () => where.getBoundingClientRect().right <= tools.getBoundingClientRect().right - parseFloat(getComputedStyle(tools).paddingRight) + 1;
+    const fits = () => (where.hidden ? more.hidden ? buttons.at(-1) : more : where).getBoundingClientRect().right <= tools.getBoundingClientRect().right - parseFloat(getComputedStyle(tools).paddingRight) + 1;
     const fit = () => {
         if (!tools.offsetWidth) return; // 閱讀模式時整列藏起來，量不到
         const focused = document.activeElement;
         more.hidden = true;
         buttons.forEach(button => more.before(button));
-        const movable = buttons.filter(button => !button.hidden && !button.matches('a, [data-action="direction"]'));
-        while (!fits() && movable.length) {
-            more.hidden = false;
-            list.prepend(movable.pop());
+        where.hidden = false;
+        const movable = buttons.filter(button => !button.hidden && !button.matches('a'));
+        const direction = movable.shift();
+        const collect = () => {
+            while (!fits() && movable.length) {
+                more.hidden = false;
+                list.prepend(movable.pop());
+            }
+        };
+        collect();
+        // 手機上篇名放不下整個就不放，下面已經有大標題
+        const title = where.firstElementChild;
+        if (isNarrow.matches && (!fits() || title.scrollWidth > title.clientWidth + 1)) {
+            where.hidden = true;
+            // 空出來的位置再放回按鈕
+            buttons.forEach(button => more.before(button));
+            more.hidden = true;
+            movable.splice(0, Infinity, ...buttons.filter(button => !button.hidden && !button.matches('a') && button !== direction));
+            const last = () => [...tools.querySelectorAll(':scope > .btn')].filter(button => !button.hidden).at(-1);
+            const room = tools.getBoundingClientRect().right - parseFloat(getComputedStyle(tools).paddingRight) + 1;
+            while (last().getBoundingClientRect().right > room && movable.length + 1) {
+                more.hidden = false;
+                const button = movable.pop() || direction;
+                list.prepend(button);
+                if (button === direction) break;
+            }
         }
         if (more.hidden) closeTools();
         if (focused !== document.activeElement && tools.contains(focused)) focused.focus({ preventScroll: true });
@@ -869,6 +901,7 @@ async function renderReader(item, id) {
     const page = content.querySelector('.page');
     page.dataset.path = item.path;
     const hasTones = item.poems !== undefined && applyTones(fragment, item.tune?.sheets);
+    if (item.poems !== undefined) layOutPoems(fragment);
     page.append(fragment);
     readerNotes = notes.length ? createNotes(notes, page, isVertical) : null;
     content.querySelector('[data-action="tones"]').hidden = !hasTones;
@@ -906,12 +939,13 @@ async function renderAbout(id) {
     if (!response.ok) throw new Error(`讀不到 ${file}`);
     const { fragment } = markdownToFragment(await response.text(), file);
     if (id !== renderId) return;
-    setPage('自我介紹', `<article class="about">
+    setPage('自我介紹', `<div class="about-page">
         <div class="lounger">
-            <p>${escapeHtml(AT_ABOUT)}</p>
+            <p>${AT_ABOUT.split(/(?<=[，。！？])/).map(part => `<span class="clause">${escapeHtml(part)}</span>`).join('')}</p>
             <svg viewBox="-24 -37 40 38" aria-hidden="true"><path d="M4 -18L0 -1L-9 -11L-13 -1M4 -15L10 -9L12 -1"/><path class="foot" d="M0 -1L-7 -13L-18 -10"/><circle cx="4.500" cy="-25" r="7"/><path class="face" d="M3 -26.500v.1M-.5 -26.500v.1M3.500 -22.800Q1 -20.600 -1 -23.400"/><use href="#blossom" x="4" y="-37" width="9" height="9"/></svg>
         </div>
-    </article>`);
+        <article class="about"></article>
+    </div>`);
     content.querySelector('.about').append(fragment);
 }
 
@@ -1017,6 +1051,7 @@ function rollDice() {
 
 function closeMenu() {
     sidebar.classList.remove('open');
+    topbar.classList.remove('searching');
     updateMenuButton();
 }
 
@@ -1025,6 +1060,40 @@ function updateThemeButton() {
 }
 
 // ---------- 操作 ----------
+
+// 手機的頂列只有一排：放得下幾顆就放幾顆，剩下的收進選單
+const isNarrow = matchMedia('(max-width: 800px)');
+const menuTools = document.getElementById('menu-tools');
+const topActions = document.querySelector('.topbar-actions');
+const topButtons = [...topActions.children];
+function fitTopbar() {
+    topActions.append(...topButtons);
+    topbar.classList.remove('tight');
+    if (isNarrow.matches) {
+        const room = topbar.getBoundingClientRect().right - parseFloat(getComputedStyle(topbar).paddingRight) + 1;
+        const waiting = topButtons.slice(1).concat(topButtons[0]); // 骰子最後才收
+        while (topActions.getBoundingClientRect().right > room && waiting.length) menuTools.append(waiting.shift());
+        topbar.classList.toggle('tight', !waiting.length);
+    }
+    document.documentElement.style.setProperty('--topbar-height', topbar.offsetHeight + 'px');
+}
+// 有些手機瀏覽器把字放大時，em 不會跟著變大，縮排兩字就不到兩字；量出一個字實際是幾 em
+function measureText() {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:20px var(--serif)';
+    probe.textContent = '字'.repeat(10);
+    document.body.append(probe);
+    const text = probe.offsetWidth;
+    probe.textContent = '';
+    probe.style.width = '10em';
+    const scale = text / probe.offsetWidth;
+    probe.remove();
+    document.documentElement.style.setProperty('--text-scale', scale > .8 && scale < 4 ? scale.toFixed(3) : 1);
+}
+function fitScreen() {
+    measureText();
+    fitTopbar();
+}
 
 const actions = {
     dice: rollDice,
@@ -1145,6 +1214,7 @@ document.addEventListener('keydown', event => {
         closeTools();
         return content.querySelector('[data-action="more"]').focus();
     }
+    if (event.key === 'Escape' && document.body.classList.contains('menu-open')) return closeMenu();
     if (event.key === 'Escape' && document.documentElement.classList.contains('focus')) actions.focus();
 });
 // details 的 toggle 事件不會往上傳，要在捕獲階段聽
@@ -1164,12 +1234,26 @@ document.getElementById('dice-button').addEventListener('click', rollDice);
 function updateMenuButton() {
     const root = document.documentElement;
     menuButton.setAttribute('aria-expanded', String(sidebar.classList.contains('open')));
+    document.getElementById('search-toggle').setAttribute('aria-expanded', String(topbar.classList.contains('searching')));
+    document.body.classList.toggle('menu-open', sidebar.classList.contains('open') || topbar.classList.contains('searching'));
     const open = !root.classList.contains('no-sidebar');
     sidebarToggle.setAttribute('aria-expanded', String(open));
     sidebarToggle.title = open ? '收起左欄' : '展開左欄';
     sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
 }
+document.getElementById('search-toggle').addEventListener('click', () => {
+    const open = !topbar.classList.contains('searching');
+    closeMenu();
+    topbar.classList.toggle('searching', open);
+    updateMenuButton();
+    if (open) searchInput.focus();
+});
+// 點其他地方就收起選單和搜尋列
+document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.topbar, .sidebar') && (sidebar.classList.contains('open') || topbar.classList.contains('searching'))) closeMenu();
+});
 menuButton.addEventListener('click', () => {
+    topbar.classList.remove('searching');
     sidebar.classList.toggle('open');
     updateMenuButton();
 });
@@ -1194,12 +1278,28 @@ themeButton.addEventListener('click', () => {
 document.getElementById('search-form').addEventListener('submit', event => {
     event.preventDefault();
     const query = searchInput.value.trim();
+    if (query) closeMenu();
     if (query) location.hash = '#/' + encodeURIComponent('搜尋') + '/' + encodeURIComponent(query);
 });
 
 localStorage.removeItem('pinnedItems'); // 釘選功能已拿掉，清掉以前存的紀錄
 updateThemeButton();
 plantGarden();
+fitScreen();
+addEventListener('resize', fitScreen);
+document.fonts.ready.then(fitScreen);
+// 字型載入或按鈕換字後寬度會變，再排一次
+const topbarParts = [topbar, ...topbar.children, ...topButtons];
+const topbarWidths = () => topbarParts.map(element => element.offsetWidth).join();
+let fittedWidths = '';
+const topbarObserver = new ResizeObserver(() => {
+    if (topbarWidths() === fittedWidths) return;
+    fitScreen();
+    fittedWidths = topbarWidths();
+});
+topbarParts.forEach(element => topbarObserver.observe(element));
+document.fonts.addEventListener('loadingdone', fitScreen);
+addEventListener('load', fitScreen);
 try {
     [items, blurbs, picks] = await Promise.all([loadItems(), loadBlurbs(), loadPicks()]);
     window.addEventListener('hashchange', route);
