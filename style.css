@@ -164,25 +164,36 @@ img { max-width: 100%; }
 .petals-button[aria-pressed="false"] svg { filter: grayscale(1); opacity: .45; }
 .die { width: 1.25rem; height: 1.25rem; flex: none; }
 button.heading-button { color: var(--link); font-family: inherit; cursor: pointer; }
-/* 卜一卦的動畫：火烤龜甲、裂出卜字、跳出「卜」的一聲 */
-.oracle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 78%, transparent); cursor: pointer; animation: oracle-in .2s ease-out; }
-.oracle svg { width: min(15rem, 60vw); overflow: visible; }
-.oracle-plate { fill: var(--paper); stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
-.oracle-lines { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: .55; }
-.oracle-shell { transform-origin: 80px 140px; animation: oracle-shake 1.3s ease-in-out; }
-.oracle-crack { fill: none; stroke: var(--text); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .25s ease-out .55s forwards; }
-.oracle-crack.late { animation-delay: .78s; animation-duration: .15s; }
-.oracle-fire path { fill: var(--petal); transform-origin: 80px 188px; animation: oracle-fire .28s ease-in-out infinite alternate; }
-.oracle-fire path:nth-child(2) { fill: var(--pollen, #e8b454); animation-duration: .22s; }
-.oracle-fire path:nth-child(3) { animation-duration: .34s; }
-.oracle-pop { opacity: 0; transform-origin: 126px 54px; animation: oracle-pop .22s cubic-bezier(.3, 1.6, .5, 1) .82s forwards; }
-.oracle-pop path { fill: var(--panel); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
-.oracle-pop text { fill: var(--text); font: 700 26px var(--serif); }
+/* 貞的動畫（全長約 2 秒）：線香灼腹甲背面的圓凹 → 翻面 → 正面裂出卜形兆紋，跳出「卜」 */
+.oracle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); cursor: pointer; animation: oracle-in .2s ease-out; }
+.oracle svg { width: min(17rem, 72vw); overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
+.oracle-plate { fill: #e7d8b4; stroke: #6f5a3a; stroke-width: 2.2; stroke-linejoin: round; }
+.oracle-back .oracle-plate { fill: #cdb98e; }
+.oracle-seams { fill: none; stroke: #8b7650; stroke-width: 1.1; stroke-linejoin: round; opacity: .8; }
+.oracle-pits { fill: #a48f66; stroke: #7d6945; stroke-width: 1; }
+.oracle-spots { fill: #a98f5f; opacity: .45; }
+.oracle-old { fill: none; stroke: #6f5a3a; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: .4; }
+.oracle-back, .oracle-front { transform-origin: 100px 140px; animation: oracle-back 2s linear forwards; }
+.oracle-front { transform: scaleX(0); animation-name: oracle-front; }
+.oracle-incense { animation: oracle-incense 2s ease-out forwards; }
+.oracle-incense path { fill: none; stroke: #8a5a34; stroke-width: 3.2; stroke-linecap: round; }
+.oracle-incense circle { fill: #ff6a2a; animation: oracle-ember .18s ease-in-out infinite alternate; }
+.oracle-glow { fill: #ff4a1a; opacity: 0; filter: blur(1.5px); animation: oracle-glow 2s linear forwards; }
+.oracle-char { fill: #2b1a10; opacity: 0; animation: oracle-char 2s linear forwards; }
+.oracle-smoke { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-linecap: round; opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-smoke 2s linear forwards; }
+.oracle-crack { fill: none; stroke: #2b1a10; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: oracle-crack .16s ease-out 1.32s forwards; }
+.oracle-crack.late { animation-delay: 1.46s; animation-duration: .1s; }
+.oracle-pop { fill: var(--text); stroke: var(--bg); stroke-width: 5px; paint-order: stroke; font: 900 72px var(--serif); opacity: 0; transform-origin: 214px 70px; animation: oracle-pop .22s cubic-bezier(.3, 1.7, .5, 1) 1.46s forwards; }
 @keyframes oracle-in { from { opacity: 0; } }
-@keyframes oracle-fire { from { transform: scale(.9, .8); } to { transform: scale(1.05, 1.15); } }
+@keyframes oracle-back { 0%, 50% { transform: none; } 57%, 100% { transform: scaleX(0); } }
+@keyframes oracle-front { 0%, 57% { transform: scaleX(0); } 64%, 100% { transform: none; } }
+@keyframes oracle-incense { 0% { transform: translate(60px, 80px); opacity: 0; } 14%, 46% { transform: none; opacity: 1; } 52%, 100% { transform: translate(30px, 40px); opacity: 0; } }
+@keyframes oracle-ember { to { fill: #ffb060; } }
+@keyframes oracle-glow { 0%, 14% { opacity: 0; } 24%, 40% { opacity: .95; } 50%, 100% { opacity: 0; } }
+@keyframes oracle-char { 0%, 22% { opacity: 0; } 44%, 100% { opacity: .85; } }
+@keyframes oracle-smoke { 0%, 20% { opacity: 0; stroke-dashoffset: 1; } 30% { opacity: .7; } 48% { opacity: .5; stroke-dashoffset: 0; } 55%, 100% { opacity: 0; stroke-dashoffset: 0; } }
 @keyframes oracle-crack { to { stroke-dashoffset: 0; } }
-@keyframes oracle-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes oracle-shake { 0%, 40%, 100% { transform: none; } 44% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } 56% { transform: rotate(-2deg); } 62% { transform: none; } }
+@keyframes oracle-pop { from { opacity: 0; transform: scale(.2) rotate(-20deg); } to { opacity: 1; transform: rotate(8deg); } }
 
 /* ---------- 版面 ---------- */
 .layout {
@@ -588,6 +599,11 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .card-hint { margin: .6rem 0; color: var(--muted); font-size: .875rem; text-align: center; }
 .card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .card-actions [hidden] { display: none; }
+/* 今天節日 */
+.festival { border-color: var(--petal); }
+.festival h2 { color: var(--petal); }
+.festival p { margin: .2rem 0 .4rem; font: 1.05rem/1.9 var(--serif); }
+.festival:not(:has(p)) .heading-row { margin-bottom: 0; border-bottom: 0; }
 /* 尋他 */
 .seek-intro { max-width: 34rem; }
 .seek-list li { padding: .9rem 0; border-top: 1px solid var(--line); }

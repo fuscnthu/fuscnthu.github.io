@@ -4,6 +4,7 @@ import { applyTones, layOutPoems, markRhymes, shrinkExtras } from './poem-tones.
 import { takeNotes, createNotes, wantsMargin, FOLD_ICON } from './notes.js?v=5';
 import { callStickman } from './stickman.js?v=13';
 import { AT_ABOUT } from './stickman-lines.js?v=4';
+import { festivalsOn } from './festival.js?v=1';
 
 const KIND_LABEL = { document: '設定', image: '圖片' };
 
@@ -19,6 +20,7 @@ const searchInput = document.getElementById('search-input');
 let items = [];
 let blurbs = new Map(); // 故事集名稱 → 一句簡介
 let picks = []; // 精選推薦的篇名
+let festivals = []; // 節日.md 的每一行
 let seek = { words: [], skip: [] }; // 尋他：要找的字和不算的句子
 let currentPath = '';
 let readerNotes = null; // 註解，沒有註解就沒有
@@ -67,10 +69,11 @@ async function loadJson(file) {
     return response.json();
 }
 // 網站一開始要用的四個檔：文章清單，和三個使用者自己寫的清單檔
-const SITE_FILES = ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md'];
+const SITE_FILES = ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md', '節日.md'];
 // 清單檔取出每一行「- 」後面的字
 const listOf = text => [...text.matchAll(/^- (.+?)\s*$/gm)].map(([, line]) => line);
-function useSiteData([metadata, blurbText, pickText, seekText]) {
+function useSiteData([metadata, blurbText, pickText, seekText, festivalText]) {
+    festivals = listOf(festivalText);
     items = JSON.parse(metadata).map(normalizeItem);
     // 故事集簡介.md 的每一行是「名稱：簡介」
     blurbs = new Map(listOf(blurbText).filter(line => line.includes('：')).map(line => [line.slice(0, line.indexOf('：')), line.slice(line.indexOf('：') + 1)]));
@@ -271,6 +274,17 @@ function nextQuotes(quotes) {
 }
 const allQuotes = () => ofType('novel').flatMap(novel => (novel.quotes || []).map(text => ({ text, novel })));
 
+// 今天是節日的話，首頁多一塊；慶祝內容是作者在 節日.md 寫的，沒寫就只有名稱
+function festivalBox() {
+    try {
+        return festivalsOn(festivals).map(({ name, words }) => `<section class="box festival"><div class="heading-row"><h2>今天是${escapeHtml(name)}</h2></div>
+            ${words ? `<p>${window.marked ? marked.parseInline(words, { breaks: true, gfm: true }) : escapeHtml(words)}</p>` : ''}</section>`).join('');
+    } catch (error) {
+        console.error(error);
+        return '';
+    }
+}
+
 function renderHome() {
     const novels = ofType('novel');
     const featured = picks.map(title => novels.find(novel => novel.title === title)).filter(Boolean);
@@ -289,6 +303,7 @@ function renderHome() {
             <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice" title="隨機帶你去一篇">貞</button>一卦。</p>
             </div>
         </div>
+        ${festivalBox()}
         ${(() => { try { return resumeBox(); } catch (error) { console.error(error); return ''; } })()}
         <div class="home-grid">
             <div>
@@ -1154,17 +1169,27 @@ async function route() {
 }
 
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
-// 卜一卦：龜甲被火炙出「卜」字形的裂痕，「卜」的一聲，就帶讀者去抽中的那一篇
+// 貞：照甲骨占卜的做法。先看腹甲背面，線香灼在鑽出來的圓凹上；翻到正面，同一處裂出「卜」形的兆紋，「卜」的一聲
 const ORACLE = `
-    <svg viewBox="0 0 160 190" aria-hidden="true">
-        <g class="oracle-fire"><path d="M52 186C40 172 50 160 56 150C60 162 70 166 66 186Z"/><path d="M72 188C58 166 74 152 80 136C88 154 102 166 90 188Z"/><path d="M98 186C92 170 102 162 106 152C112 164 120 172 110 186Z"/></g>
-        <g class="oracle-shell">
-            <path class="oracle-plate" d="M80 12C108 12 132 30 138 56C144 84 130 122 80 140C30 122 16 84 22 56C28 30 52 12 80 12Z"/>
-            <path class="oracle-lines" d="M80 12V140M24 52C50 62 110 62 136 52M26 92C54 84 106 84 134 92M50 20C44 60 46 100 56 130M110 20C116 60 114 100 104 130"/>
-            <path class="oracle-crack" pathLength="1" d="M74 34L77 58L72 80L76 104L73 124"/>
-            <path class="oracle-crack late" pathLength="1" d="M76 70L92 78L108 84"/>
+    <svg viewBox="0 0 260 280" aria-hidden="true">
+        <g class="oracle-back">
+            <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 215 140 246 118 264L108 262L100 250L92 262L82 264C60 246 44 215 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
+            <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 250M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M64 238L80 233L100 231L120 233L136 238"/>
+            <g class="oracle-pits"><ellipse cx="132" cy="92" rx="3.4" ry="10"/><circle cx="123" cy="92" r="5.5"/><ellipse cx="68" cy="92" rx="3.4" ry="10"/><circle cx="77" cy="92" r="5.5"/><ellipse cx="132" cy="150" rx="3.4" ry="10"/><circle cx="123" cy="150" r="5.5"/><ellipse cx="68" cy="150" rx="3.4" ry="10"/><circle cx="77" cy="150" r="5.5"/><ellipse cx="127" cy="206" rx="3.4" ry="10"/><circle cx="118" cy="206" r="5.5"/><ellipse cx="73" cy="206" rx="3.4" ry="10"/><circle cx="82" cy="206" r="5.5"/></g>
+            <circle class="oracle-char" cx="123" cy="150" r="7.5"/>
+            <circle class="oracle-glow" cx="123" cy="150" r="6"/>
+            <path class="oracle-smoke" pathLength="1" d="M123 144C115 130 131 120 123 106C116 94 130 84 124 70"/>
+            <g class="oracle-incense"><path d="M124 151L206 262"/><circle cx="124" cy="151" r="3.2"/></g>
         </g>
-        <g class="oracle-pop"><path d="M118 4H154Q158 4 158 8V40Q158 44 154 44H136L126 54L128 44H118Q114 44 114 40V8Q114 4 118 4Z"/><text x="136" y="33" text-anchor="middle">卜</text></g>
+        <g class="oracle-front">
+            <path class="oracle-plate" d="M100 14C128 14 150 30 158 58C160 70 162 80 172 88L174 150C166 158 160 168 158 184C156 215 140 246 118 264L108 262L100 250L92 262L82 264C60 246 44 215 42 184C40 168 34 158 26 150L28 88C38 80 40 70 42 58C50 30 72 14 100 14Z"/>
+            <path class="oracle-seams" d="M100 14L101 38L99 62L101 92L98 121L101 152L99 185L101 214L100 250M70 34L74 44L82 52L91 56L100 62L109 56L118 52L126 44L130 34M82 52L68 60L57 63L43 70M118 52L132 60L143 63L157 70M27 120L44 117L60 119L80 117L98 121L120 117L140 119L156 117L173 120M42 186L56 183L70 185L86 182L99 185L114 182L130 185L144 183L158 186M64 238L80 233L100 231L120 233L136 238"/>
+            <g class="oracle-spots"><circle cx="60" cy="100" r="2"/><circle cx="142" cy="78" r="1.5"/><circle cx="118" cy="200" r="2.2"/><circle cx="84" cy="168" r="1.4"/><circle cx="150" cy="140" r="1.8"/><circle cx="76" cy="226" r="1.6"/><circle cx="112" cy="36" r="1.5"/></g>
+            <g class="oracle-old"><path d="M67 77L69 87L67 96L68 107M68 91L75 89L82 85"/><path d="M131 77L133 87L131 96L132 107M132 91L125 89L118 85"/><path d="M131 135L133 145L131 154L132 165M132 149L125 147L118 143"/><path d="M72 191L74 201L72 210L73 221M73 205L80 203L87 199"/><path d="M126 191L128 201L126 210L127 221M127 205L120 203L113 199"/></g>
+            <path class="oracle-crack" pathLength="1" d="M67 135L69 145L67 154L68 165"/>
+            <path class="oracle-crack late" pathLength="1" d="M68 149L75 147L82 143"/>
+        </g>
+        <text class="oracle-pop" x="214" y="92" text-anchor="middle">卜</text>
     </svg>`;
 let rolling = null;
 function rollDice() {
@@ -1178,7 +1203,7 @@ function rollDice() {
     stage.className = 'oracle';
     stage.innerHTML = ORACLE;
     document.body.append(stage);
-    const timer = setTimeout(() => rolling(), 1400);
+    const timer = setTimeout(() => rolling(), 2200);
     rolling = () => {
         clearTimeout(timer);
         rolling = null;

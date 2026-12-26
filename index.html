@@ -43,21 +43,22 @@
     <script>
         // 文章清單先抓，不用等程式載完
         window.earlyFiles = {};
-        ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md'].forEach(function (file) {
+        ['metadata.json', '故事集簡介.md', '精選推薦.md', '尋他.md', '節日.md'].forEach(function (file) {
             window.earlyFiles[file] = fetch(encodeURI(file), { cache: 'no-cache' });
             window.earlyFiles[file].catch(function () {});
         });
     </script>
     <!-- 程式一起抓，不要一個等一個。這裡的 v=數字 要和 script.js 開頭 import 的一樣 -->
-    <link rel="modulepreload" href="script.js?v=97">
+    <link rel="modulepreload" href="script.js?v=99">
     <link rel="modulepreload" href="garden.js?v=7">
     <link rel="modulepreload" href="plum.js?v=3">
     <link rel="modulepreload" href="poem-tones.js?v=13">
     <link rel="modulepreload" href="notes.js?v=5">
     <link rel="modulepreload" href="stickman.js?v=13">
     <link rel="modulepreload" href="stickman-lines.js?v=4">
+    <link rel="modulepreload" href="festival.js?v=1">
     <!-- 改完 script.js / style.css 記得把 v=數字 加一，瀏覽器才會抓新的 -->
-    <link rel="stylesheet" href="style.css?v=76">
+    <link rel="stylesheet" href="style.css?v=78">
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,8 +66,8 @@
             <g class="g-petal"><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(0)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(72)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(144)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(216)"/><path d="M0 -5C-9 -8 -17 -17 -16 -28C-15 -39 -7 -44 0 -44C7 -44 15 -39 16 -28C17 -17 9 -8 0 -5Z" transform="rotate(288)"/></g>
             <circle class="g-heart" r="6"/><g class="g-heart"><circle cx="0" cy="-15" r="2" transform="rotate(0)"/><circle cx="0" cy="-15" r="2" transform="rotate(40)"/><circle cx="0" cy="-15" r="2" transform="rotate(80)"/><circle cx="0" cy="-15" r="2" transform="rotate(120)"/><circle cx="0" cy="-15" r="2" transform="rotate(160)"/><circle cx="0" cy="-15" r="2" transform="rotate(200)"/><circle cx="0" cy="-15" r="2" transform="rotate(240)"/><circle cx="0" cy="-15" r="2" transform="rotate(280)"/><circle cx="0" cy="-15" r="2" transform="rotate(320)"/></g>
         </symbol>
-        <!-- 龜甲上一個「卜」：隨機帶讀者去一篇的按鈕 -->
-        <symbol id="shell" viewBox="0 0 24 24"><path d="M12 1.8C16.6 1.8 20.6 4.6 21.6 8.8C22.6 13.2 20.4 19.4 12 22.4C3.6 19.4 1.4 13.2 2.4 8.8C3.4 4.6 7.4 1.8 12 1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 6.5V18M11 11L15.5 13.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <!-- 龜的腹甲上一個「卜」：隨機帶讀者去一篇的按鈕 -->
+        <symbol id="shell" viewBox="0 0 24 24"><path d="M12 1.5C15 1.5 17.6 3.2 18.4 6.2C18.6 7.4 18.9 8.2 20 8.9V14.6C19 15.4 18.5 16.4 18.3 17.8C18 20 16.5 21.8 14.3 22.8L13 22.6L12 21.4L11 22.6L9.7 22.8C7.5 21.8 6 20 5.7 17.8C5.5 16.4 5 15.4 4 14.6V8.9C5.1 8.2 5.4 7.4 5.6 6.2C6.4 3.2 9 1.5 12 1.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 6.8V17.6M11 11.2L15.2 13.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
         <symbol id="fold" viewBox="0 0 16 20"><path d="M8 4L3 10L8 16M13 3V17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="brush" viewBox="0 0 24 24">
             <path d="M20.500 3.500L11.500 12.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>
@@ -110,6 +111,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
-    <script type="module" src="script.js?v=97"></script>
+    <script type="module" src="script.js?v=99"></script>
 </body>
 </html>
