@@ -154,20 +154,22 @@ $label = New-Object Windows.Forms.Label -Property @{ Text = '① 加新圖。故
 $combo = New-Object Windows.Forms.ComboBox -Property @{ Location = '16,40'; Width = 330 }
 Get-CollectionNames | ForEach-Object { [void]$combo.Items.Add($_) }
 $drop = New-Object Windows.Forms.Button -Property @{ Text = "把圖片或資料夾拖到這裡`n或按一下選圖片"; Location = '16,82'; Size = '330,130'; FlatStyle = 'Flat'; BackColor = $paper; AllowDrop = $true }
-$log = New-Object Windows.Forms.TextBox -Property @{ Location = '16,226'; Size = '330,314'; Anchor = 'Top,Bottom,Left'; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; Text = '原圖不會被動到。這裡只會放進這台電腦的圖庫，推送到 GitHub 後才會公開。描述、繪師都不會自動填，留空就不顯示。' }
+$log = New-Object Windows.Forms.TextBox -Property @{ Location = '16,226'; Size = '330,314'; Anchor = 'Top,Bottom,Left'; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; Text = '原圖不會被動到。這裡只會放進這台電腦的圖庫，推送到 GitHub 後才會公開。描述、繪師、人物都不會自動填，留空就不顯示。' }
 $open = New-Object Windows.Forms.Button -Property @{ Text = '打開圖庫資料夾'; Location = '16,554'; Size = '150,32'; Anchor = 'Bottom,Left' }
 # 右邊：寫描述
-$label2 = New-Object Windows.Forms.Label -Property @{ Text = '② 點一張圖，寫描述和繪師（舊圖也可以改）'; Location = '366,14'; AutoSize = $true }
+$label2 = New-Object Windows.Forms.Label -Property @{ Text = '② 點一張圖，寫繪師、人物和描述（舊圖也可以改）'; Location = '366,14'; AutoSize = $true }
 $list = New-Object Windows.Forms.ListBox -Property @{ Location = '366,40'; Size = '438,150'; Anchor = 'Top,Left,Right'; DisplayMember = 'path'; HorizontalScrollbar = $true }
 $preview = New-Object Windows.Forms.PictureBox -Property @{ Location = '366,200'; Size = '150,150'; SizeMode = 'Zoom'; BackColor = $paper; BorderStyle = 'FixedSingle' }
 $labelArtist = New-Object Windows.Forms.Label -Property @{ Text = '繪師（可留空）'; Location = '530,200'; AutoSize = $true }
 $artist = New-Object Windows.Forms.TextBox -Property @{ Location = '530,226'; Width = 274; Anchor = 'Top,Left,Right' }
-$state = New-Object Windows.Forms.Label -Property @{ Text = ''; Location = '530,262'; Size = '274,88'; Anchor = 'Top,Left,Right' }
+$labelPeople = New-Object Windows.Forms.Label -Property @{ Text = '人物（可留空，兩個以上用頓號隔開）'; Location = '530,258'; AutoSize = $true }
+$people = New-Object Windows.Forms.TextBox -Property @{ Location = '530,284'; Width = 274; Anchor = 'Top,Left,Right' }
+$state = New-Object Windows.Forms.Label -Property @{ Text = ''; Location = '530,316'; Size = '274,40'; Anchor = 'Top,Left,Right' }
 $labelText = New-Object Windows.Forms.Label -Property @{ Text = '描述（可以換行，可留空）'; Location = '366,360'; AutoSize = $true }
 $text = New-Object Windows.Forms.TextBox -Property @{ Location = '366,386'; Size = '438,154'; Anchor = 'Top,Bottom,Left,Right'; Multiline = $true; AcceptsReturn = $true; ScrollBars = 'Vertical' }
 $save = New-Object Windows.Forms.Button -Property @{ Text = '存這張'; Location = '366,554'; Size = '110,32'; Anchor = 'Bottom,Left' }
 $saveAll = New-Object Windows.Forms.Button -Property @{ Text = '套用到剛加的全部'; Location = '486,554'; Size = '170,32'; Anchor = 'Bottom,Left'; Enabled = $false }
-$form.Controls.AddRange(@($label, $combo, $drop, $log, $open, $label2, $list, $preview, $labelArtist, $artist, $state, $labelText, $text, $save, $saveAll))
+$form.Controls.AddRange(@($label, $combo, $drop, $log, $open, $label2, $list, $preview, $labelArtist, $artist, $labelPeople, $people, $state, $labelText, $text, $save, $saveAll))
 
 $script:justAdded = @()
 function Show-Images([string]$select) {
@@ -182,6 +184,7 @@ $list.Add_SelectedIndexChanged({
     if (-not $image) { return }
     $text.Text = ([string]$image.description).Replace("`r`n", "`n").Replace("`n", "`r`n")
     $artist.Text = [string]$image.artist
+    $people.Text = [string]$image.people
     $state.Text = ''
     if ($preview.Image) { $preview.Image.Dispose(); $preview.Image = $null }
     $file = Join-Path $Root $image.path.Replace('/', '\')
@@ -192,7 +195,7 @@ $list.Add_SelectedIndexChanged({
     } catch { $state.Text = '這張圖預覽不出來，但還是可以寫描述。' }
 })
 function Save-Current([string[]]$paths) {
-    $changes = $paths | ForEach-Object { @{ path = $_; description = $text.Text; artist = $artist.Text } }
+    $changes = $paths | ForEach-Object { @{ path = $_; description = $text.Text; artist = $artist.Text; people = $people.Text } }
     Save-Images $changes
     $keep = if ($list.SelectedItem) { $list.SelectedItem.path } else { '' }
     Show-Images $keep

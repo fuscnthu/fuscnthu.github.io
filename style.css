@@ -307,7 +307,8 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .quotes li + li { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .quotes a { margin-left: .5rem; }
 .description { white-space: pre-line; }
-.artist { color: var(--muted); font-size: .95rem; }
+.artist { margin: .3rem 0; color: var(--text); font-size: 1.1rem; font-weight: 600; }
+.full-image + .artist { margin-top: .9rem; }
 
 .footer { position: relative; margin-top: 7rem; text-align: center; }
 .garden-bed { display: block; width: 100%; height: 60px; }
@@ -348,7 +349,7 @@ button.heading-button { color: var(--link); font-family: inherit; cursor: pointe
 .novel-list p { margin: .3rem 0 0; max-width: 46rem; }
 .section-title { margin: 1.5rem 0 1rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); font-size: 1.35rem; }
 .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; }
-.image-grid span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; font-size: .9rem; line-height: 1.5; margin-top: .3rem; }
+.image-grid span { display: block; color: var(--text); font-size: .95rem; font-weight: 600; line-height: 1.5; margin-top: .3rem; }
 .image-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--panel); border: 1px solid var(--line); }
 .link-list + .image-grid, .novel-list + .link-list, .novel-list + .image-grid { margin-top: 1.25rem; }
 .breadcrumb { margin-bottom: 1rem; font-size: .9375rem; }

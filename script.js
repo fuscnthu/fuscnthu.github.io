@@ -206,14 +206,14 @@ function novelList(novels) {
         </li>`).join('')}</ul>`;
 }
 
-// 圖不顯示檔名，只顯示作者寫的描述；沒寫就只有圖。給報讀軟體的說明用描述的第一行，沒有就說「圖片」
+// 圖不顯示檔名。縮圖牆只放繪師，點開才有描述和人物；沒寫的就不顯示。給報讀軟體的說明用描述的第一行，沒有就說「圖片」
 const imageLabel = image => image.description.split('\n')[0] || '圖片';
 
 function imageGrid(images) {
     return `<ul class="image-grid">${images.map(image => `
         <li><a href="${itemLink(image)}">
             <img src="${encodePath(image.path)}" alt="${escapeHtml(imageLabel(image))}" loading="lazy">
-            ${image.description ? `<span>${escapeHtml(image.description)}</span>` : ''}
+            ${image.artist ? `<span>繪師：${escapeHtml(image.artist)}</span>` : ''}
         </a></li>`).join('')}</ul>`;
 }
 
@@ -507,7 +507,7 @@ async function renderSearch(query, id) {
         if (id !== renderId) return;
     }
     const found = visibleItems().map(item => {
-        const info = [item.title, hideNumbers(item.path), item.description, item.excerpt, ...item.tags, ...item.collections].join(' ').toLowerCase();
+        const info = [item.title, hideNumbers(item.path), item.description, item.excerpt, item.artist, ...(item.people || []), ...item.tags, ...item.collections].join(' ').toLowerCase();
         const text = texts?.[item.path] || '';
         const lower = text.toLowerCase();
         if (!words.every(word => info.includes(word) || lower.includes(word))) return null;
@@ -601,8 +601,9 @@ function renderImage(item) {
         ${breadcrumb(item)}
         <div class="page-head"><span></span><div class="page-actions">${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}</div></div>
         <img class="full-image" src="${encodePath(item.path)}" alt="${escapeHtml(imageLabel(item))}">
-        ${item.description ? `<p class="description">${escapeHtml(item.description)}</p>` : ''}
         ${item.artist ? `<p class="artist">繪師：${escapeHtml(item.artist)}</p>` : ''}
+        ${item.people?.length ? `<p class="artist">人物：${escapeHtml(item.people.join('、'))}</p>` : ''}
+        ${item.description ? `<p class="description">${escapeHtml(item.description)}</p>` : ''}
         ${relatedSection(item)}`);
 }
 

@@ -1,8 +1,8 @@
 """加圖到圖庫的小幫手：讀、寫 metadata.json 裡每張圖的描述和繪師。
     py -3 -X utf8 image_notes.py list 輸出檔     把圖庫所有的圖列成 JSON
-    py -3 -X utf8 image_notes.py set 輸入檔      照輸入檔 [{path, description, artist}] 改寫
+    py -3 -X utf8 image_notes.py set 輸入檔      照輸入檔 [{path, description, artist, people}] 改寫
 """
-import json, sys
+import json, re, sys
 from pathlib import Path
 
 FILE = Path(__file__).resolve().parent.parent / 'metadata.json'
@@ -15,7 +15,7 @@ def is_placeholder(entry):
 def main(action, other):
     entries = json.loads(FILE.read_text(encoding='utf-8'))
     if action == 'list':
-        images = [{'path': e['path'], 'description': '' if is_placeholder(e) else e.get('description', ''), 'artist': e.get('artist', '')}
+        images = [{'path': e['path'], 'description': '' if is_placeholder(e) else e.get('description', ''), 'artist': e.get('artist', ''), 'people': '、'.join(e.get('people', []))}
                   for e in entries if e.get('type') == 'image']
         Path(other).write_text(json.dumps(images, ensure_ascii=False), encoding='utf-8')
     elif action == 'set':
@@ -30,6 +30,11 @@ def main(action, other):
                 entry['artist'] = artist
             else:
                 entry.pop('artist', None)
+            people = [name.strip() for name in re.split('[、，,]', item.get('people', '')) if name.strip()]
+            if people:
+                entry['people'] = people
+            else:
+                entry.pop('people', None)
         FILE.write_text(json.dumps(entries, ensure_ascii=False, indent=4), encoding='utf-8', newline='\n')
 
 

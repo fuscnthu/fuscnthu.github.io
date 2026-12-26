@@ -151,6 +151,7 @@ function collectFiles(currentPath) {
                 };
                 // 圖片的繪師是作者用「加圖到圖庫」填的，照樣留著
                 if (existingMetadata[relativePath]?.artist) entry.artist = existingMetadata[relativePath].artist;
+                if (existingMetadata[relativePath]?.people?.length) entry.people = existingMetadata[relativePath].people;
 
                 // 小說以 md 檔開頭的設定為準，不沿用 metadata.json 裡的舊值
                 if (relativePath.startsWith(NOVEL_DIR) && ext === '.md' && !fileName.endsWith('設定.md')) {
