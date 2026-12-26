@@ -608,8 +608,6 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .card-actions [hidden] { display: none; }
 /* 今天節日 */
-.festival { border-color: var(--petal); }
-.festival h2 { color: var(--petal); }
 .festival p { margin: .2rem 0 .4rem; font: 1.05rem/1.9 var(--serif); }
 .festival:not(:has(p)) { padding-bottom: 0; }
 .festival:not(:has(p)) .heading-row { margin-bottom: 0; box-shadow: none; }
