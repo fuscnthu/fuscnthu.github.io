@@ -63,9 +63,10 @@ function columnsOf(text, roomAt) {
     return columns;
 }
 
-export async function makeCard({ text: quote, title, chineseDate }) {
+// vertical：字直排（預設）或橫排。兩種的梅枝一樣，字和落款的位置不同
+export async function makeCard({ text: quote, title, chineseDate, vertical = true }) {
     // 句子裡的日期直排時改成國字
-    const text = quote.replace(/(\d{4})\s*[·．.\/-]\s*(\d{1,2})\s*[·．.\/-]\s*(\d{1,2})/g, (all, ...parts) => chineseDate(parts.slice(0, 3).join('-')));
+    const text = !vertical ? quote : quote.replace(/(\d{4})\s*[·．.\/-]\s*(\d{1,2})\s*[·．.\/-]\s*(\d{1,2})/g, (all, ...parts) => chineseDate(parts.slice(0, 3).join('-')));
     const style = getComputedStyle(document.documentElement);
     const color = name => style.getPropertyValue(name).trim();
     const colors = { paper: color('--paper'), text: color('--text'), muted: color('--muted'), line: color('--line'), petal: color('--petal'), petalLight: color('--petal-light'), heart: color('--heart'), bark: color('--bark') };
@@ -84,6 +85,38 @@ export async function makeCard({ text: quote, title, chineseDate }) {
     ctx.strokeRect(36, 36, WIDTH - 72, HEIGHT - 72);
     ctx.strokeRect(46, 46, WIDTH - 92, HEIGHT - 92);
     branch(ctx);
+
+    if (!vertical) {
+        // 橫排：字在上半、靠左對齊，落款在右下角
+        const left = 130;
+        const top = 150;
+        let size = 84;
+        let rows;
+        for (; size >= 30; size -= 2) {
+            rows = columnsOf(text, () => Math.floor((WIDTH - left * 2) / (size * 1.06)));
+            if (rows.length * size * 1.7 <= 430) break;
+        }
+        ctx.fillStyle = colors.text;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = `700 ${size}px ${FONT}`;
+        ctx.letterSpacing = `${size * .06}px`;
+        rows.forEach((row, i) => ctx.fillText(row.join(''), left, top + size / 2 + i * size * 1.7));
+        ctx.letterSpacing = '0px';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'alphabetic';
+        const shown = [...credit].length > 14 ? [...credit].slice(0, 13).join('') + '…》' : credit;
+        ctx.font = `400 34px ${FONT}`;
+        ctx.fillStyle = colors.muted;
+        ctx.fillText(shown, WIDTH - 80, HEIGHT - 190);
+        ctx.font = `700 34px ${FONT}`;
+        ctx.fillStyle = colors.text;
+        ctx.fillText('浮言亂語', WIDTH - 80, HEIGHT - 136);
+        ctx.font = `400 26px ${FONT}`;
+        ctx.fillStyle = colors.muted;
+        ctx.fillText('fuscnthu.github.io', WIDTH - 80, HEIGHT - 76);
+        return canvas;
+    }
 
     // 字的大小看句子長短：短句大字，長句小字，放得下為止
     const top = 150;

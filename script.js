@@ -668,6 +668,8 @@ function markdownToFragment(source, path) {
 }
 
 const isVertical = () => localStorage.getItem('writingMode') === 'vertical';
+const MIN_SIZE = 14;
+const MAX_SIZE = 32;
 const fontSize = () => Number(localStorage.getItem('fontSize')) || 20;
 // 閱讀模式只留文章；換章或重新整理都維持，關掉分頁就結束
 const isFocused = () => sessionStorage.getItem('focus') === 'on';
@@ -678,6 +680,13 @@ function applyReaderSettings() {
     if (!reader) return;
     reader.classList.toggle('vertical', isVertical());
     reader.style.setProperty('--reader-size', fontSize() + 'px');
+    // 幾號字寫在 － ＋ 中間，到頭了那顆就不能按
+    const group = reader.querySelector('.size-group');
+    if (group) {
+        group.querySelector('.size-now').textContent = fontSize();
+        group.querySelector('[data-action="smaller"]').disabled = fontSize() <= MIN_SIZE;
+        group.querySelector('[data-action="larger"]').disabled = fontSize() >= MAX_SIZE;
+    }
     content.querySelector('[data-action="direction"]').textContent = isVertical() ? '改為橫排' : '改為直排';
     // 沒有平仄可標的文章，逐字對照的開關不影響它
     const tones = content.querySelector('[data-action="tones"]');
@@ -966,8 +975,7 @@ async function renderReader(item, id) {
                 ${contentsLink(item) ? `<a class="btn" href="${contentsLink(item)}">← 回目錄</a>` : ''}
                 <button class="btn" data-action="direction"></button>
                 <button class="btn" data-action="focus">閱讀模式</button>
-                <button class="btn" data-action="smaller" aria-label="縮小字級">字小</button>
-                <button class="btn" data-action="larger" aria-label="放大字級">字大</button>
+                <span class="btn size-group" role="group" aria-label="字的大小"><button data-action="smaller" aria-label="字縮小">－</button><output class="size-now" aria-live="polite"></output><button data-action="larger" aria-label="字放大">＋</button></span>
                 <button class="btn" data-action="tones" hidden>逐字對照</button>
                 <button class="btn" data-action="notes" hidden>邊注</button>
                 ${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}
@@ -1223,8 +1231,8 @@ const actions = {
         const open = content.querySelector('.reader-tools').classList.toggle('open');
         button.setAttribute('aria-expanded', String(open));
     },
-    smaller: () => changeFontSize(-2),
-    larger: () => changeFontSize(2),
+    smaller: () => changeFontSize(-1),
+    larger: () => changeFontSize(1),
     focus() {
         keepPosition(() => {
             sessionStorage.setItem('focus', isFocused() ? 'off' : 'on');
@@ -1242,7 +1250,7 @@ function closeTools() {
 
 function changeFontSize(step) {
     keepPosition(() => {
-        localStorage.setItem('fontSize', Math.min(32, Math.max(14, fontSize() + step)));
+        localStorage.setItem('fontSize', Math.min(MAX_SIZE, Math.max(MIN_SIZE, fontSize() + step)));
         applyReaderSettings();
     });
 }
@@ -1282,6 +1290,8 @@ const cardDialog = document.getElementById('card-dialog');
 const cardImage = document.getElementById('card-image');
 const cardShare = document.getElementById('card-share');
 let cardFile = null;
+let card = null; // 正在做的圖卡：句子、篇名、直排還是橫排
+const cardTurn = document.getElementById('card-turn');
 document.getElementById('card-button').addEventListener('click', async () => {
     const quote = picked;
     const item = items.find(other => other.path === currentPath);
@@ -1289,21 +1299,33 @@ document.getElementById('card-button').addEventListener('click', async () => {
     pressing = false;
     quoteTools.hidden = true;
     if (!quote) return showToast('沒有抓到文字，再選一次看看');
-    try {
-        const { makeCard } = await import('./card.js?v=2'); // 要做圖卡時才載
-        const canvas = await makeCard({ text: quote, title: item.title, chineseDate });
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        cardFile = new File([blob], `浮言亂語-${item.title}.png`, { type: 'image/png' });
-        URL.revokeObjectURL(cardImage.src);
-        cardImage.src = URL.createObjectURL(blob);
-        cardImage.alt = quoteText(quote, item.title);
-        cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
+    card = { quote, title: item.title, vertical: isVertical() }; // 先跟著現在的閱讀方向
+    if (await drawCard()) {
         getSelection().removeAllRanges();
         cardDialog.showModal();
+    }
+});
+async function drawCard() {
+    try {
+        const { makeCard } = await import('./card.js?v=3'); // 要做圖卡時才載
+        const canvas = await makeCard({ text: card.quote, title: card.title, chineseDate, vertical: card.vertical });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        cardFile = new File([blob], `浮言亂語-${card.title}.png`, { type: 'image/png' });
+        URL.revokeObjectURL(cardImage.src);
+        cardImage.src = URL.createObjectURL(blob);
+        cardImage.alt = quoteText(card.quote, card.title);
+        cardShare.hidden = !navigator.canShare?.({ files: [cardFile] });
+        cardTurn.textContent = card.vertical ? '改為橫排' : '改為直排';
+        return true;
     } catch (error) {
         console.error(error);
         showToast('圖卡做不出來，請再試一次');
+        return false;
     }
+}
+cardTurn.addEventListener('click', () => {
+    card.vertical = !card.vertical;
+    drawCard();
 });
 document.getElementById('card-save').addEventListener('click', () => {
     const link = document.createElement('a');

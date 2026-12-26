@@ -104,6 +104,13 @@ img { max-width: 100%; }
 }
 .btn:hover { background: var(--band); }
 .btn[hidden] { display: none; }
+/* 字的大小：－ 幾號 ＋ 三個連在一起，當成一顆按鈕排 */
+.size-group { display: inline-flex; align-items: stretch; padding: 0; cursor: default; }
+.size-group:hover { background: var(--panel); }
+.size-group button { min-width: 2.25rem; padding: .3rem .5rem; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.size-group button:hover:not(:disabled) { background: var(--band); }
+.size-group button:disabled { opacity: .35; cursor: default; }
+.size-now { align-self: center; min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
 .reader-tools .btn[aria-pressed="true"] { background: var(--band); font-weight: 700; }
 .btn:active { box-shadow: inset 0 1px 3px rgb(20 45 32 / .3); }
 
@@ -557,7 +564,7 @@ a.chapter-link:hover { border-color: currentColor; text-decoration: none; }
 .card-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .card-dialog img { display: block; width: 100%; max-height: 68dvh; object-fit: contain; border-radius: 4px; }
 .card-hint { margin: .6rem 0; color: var(--muted); font-size: .875rem; text-align: center; }
-.card-actions { display: flex; justify-content: center; gap: .5rem; }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .card-actions [hidden] { display: none; }
 /* 尋他 */
 .seek-intro { max-width: 34rem; }
