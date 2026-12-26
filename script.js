@@ -286,7 +286,7 @@ function renderHome() {
             <canvas class="plum" role="img" aria-label="月光下的水墨梅樹"></canvas>
             <div class="welcome-text">
             <h1>歡迎來到浮言亂語</h1>
-            <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice">卜一卦</button>。</p>
+            <p>這裡收著 <a href="${pageLink('小說')}">${novels.length} 篇咚咚</a>，共 ${formatNumber(totalWords)} 字。不知道從哪裡看起，就<button class="link-button" data-action="dice" title="隨機帶你去一篇">貞</button>一卦。</p>
             </div>
         </div>
         ${(() => { try { return resumeBox(); } catch (error) { console.error(error); return ''; } })()}
@@ -503,7 +503,7 @@ async function renderSearch(query, id) {
     setPage(heading, `
         <h1>${escapeHtml(heading)}</h1>
         ${failed ? '<p>內文暫時搜不到，先列出篇名符合的。重新整理可以再試一次。</p>' : ''}
-        ${found.length ? '' : '<p>找不到符合的內容。換個關鍵字，或卜一卦隨機讀一篇。</p>'}
+        ${found.length ? '' : '<p>找不到符合的內容。換個關鍵字，或按上面的「貞」隨機讀一篇。</p>'}
         ${works.length ? `<ul class="novel-list search-list">${works.map(({ item, lines }) => `
             <li>
                 <a class="novel-title" href="${itemLink(item)}">${escapeHtml(item.title)}</a>
@@ -1150,7 +1150,7 @@ async function route() {
     else if (item) renderOtherFile(item);
     else if (currentPath.startsWith('小說/') && inFolder.length) location.replace(contentsLink(inFolder[0]));
     else if (inFolder.length) renderListing(currentPath.split('/').pop(), inFolder, '');
-    else setPage('找不到頁面', '<h1>找不到這一頁</h1><p>它可能搬家或改名了。可以<a href="#/">回首頁</a>，或卜一卦隨機讀一篇。</p>');
+    else setPage('找不到頁面', '<h1>找不到這一頁</h1><p>它可能搬家或改名了。可以<a href="#/">回首頁</a>，或按上面的「貞」隨機讀一篇。</p>');
 }
 
 // 只抽小說；有按「偷看」時才會連設定一起抽。圖庫不抽
