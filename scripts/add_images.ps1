@@ -162,7 +162,7 @@ $list = New-Object Windows.Forms.ListBox -Property @{ Location = '366,40'; Size 
 $preview = New-Object Windows.Forms.PictureBox -Property @{ Location = '366,200'; Size = '150,150'; SizeMode = 'Zoom'; BackColor = $paper; BorderStyle = 'FixedSingle' }
 $labelArtist = New-Object Windows.Forms.Label -Property @{ Text = '繪師（可留空）'; Location = '530,200'; AutoSize = $true }
 $artist = New-Object Windows.Forms.TextBox -Property @{ Location = '530,226'; Width = 274; Anchor = 'Top,Left,Right' }
-$labelPeople = New-Object Windows.Forms.Label -Property @{ Text = '人物（可留空，兩個以上用頓號隔開）'; Location = '530,258'; AutoSize = $true }
+$labelPeople = New-Object Windows.Forms.Label -Property @{ Text = '人物（只用來搜尋，不會顯示；用頓號隔開）'; Location = '530,258'; AutoSize = $true }
 $people = New-Object Windows.Forms.TextBox -Property @{ Location = '530,284'; Width = 274; Anchor = 'Top,Left,Right' }
 $state = New-Object Windows.Forms.Label -Property @{ Text = ''; Location = '530,316'; Size = '274,40'; Anchor = 'Top,Left,Right' }
 $labelText = New-Object Windows.Forms.Label -Property @{ Text = '描述（可以換行，可留空）'; Location = '366,360'; AutoSize = $true }

@@ -602,7 +602,6 @@ function renderImage(item) {
         <div class="page-head"><span></span><div class="page-actions">${item.share ? '<button class="btn" data-action="share">複製連結</button>' : ''}</div></div>
         <img class="full-image" src="${encodePath(item.path)}" alt="${escapeHtml(imageLabel(item))}">
         ${item.artist ? `<p class="artist">繪師：${escapeHtml(item.artist)}</p>` : ''}
-        ${item.people?.length ? `<p class="artist">人物：${escapeHtml(item.people.join('、'))}</p>` : ''}
         ${item.description ? `<p class="description">${escapeHtml(item.description)}</p>` : ''}
         ${relatedSection(item)}`);
 }
